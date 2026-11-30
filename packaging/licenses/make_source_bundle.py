@@ -106,29 +106,36 @@ def dsc_sha256(dsc: bytes) -> dict:
     return sums
 
 
-def _get_ubuntu_file(url: str, source: str, sums: dict) -> bytes:
-    """A source package file from Launchpad. When Launchpad keeps failing (one
-    file of alsa-lib answered 503 for hours and failed a nightly) it comes from
-    the Ubuntu archive pool instead, checked against the .dsc's sha256 so the
-    bytes are the same ones."""
+def _get_ubuntu_file(url: str, source: str, sums: dict, rounds: int = 3) -> bytes:
+    """A source package file from Launchpad, or from the Ubuntu archive pool when
+    Launchpad keeps failing it (one file of alsa-lib answered 503 for hours and
+    failed a nightly). The pool copy is checked against the .dsc's sha256, so
+    the bytes are the same ones. Both are tried again a few times, since either
+    can have a bad spell."""
     name = url.rsplit("/", 1)[1]
     has_fallback = name in sums or name.endswith(".dsc")
-    try:
-        data = _get(url, timeout=300, attempts=2 if has_fallback else 4)
-    except (urllib.error.URLError, TimeoutError) as e:
-        if not has_fallback:
-            raise
-        print(f"warning: {url}: {e}; trying the Ubuntu archive pool", file=sys.stderr)
-        prefix = source[:4] if source.startswith("lib") else source[0]
+    if not has_fallback:
+        return _get(url, timeout=300)
+    prefix = source[:4] if source.startswith("lib") else source[0]
+    pool = [f"{ARCHIVE_POOL}/{c}/{prefix}/{source}/{name}" for c in ("main", "universe", "restricted", "multiverse")]
+    for attempt in range(1, rounds + 1):
+        try:
+            data = _get(url, timeout=300, attempts=2)
+            break
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"warning: {url}: {e}; trying the Ubuntu archive pool", file=sys.stderr)
         data = None
-        for component in ("main", "universe", "restricted", "multiverse"):
+        for mirror in pool:
             try:
-                data = _get(f"{ARCHIVE_POOL}/{component}/{prefix}/{source}/{name}", timeout=300, attempts=2)
+                data = _get(mirror, timeout=300, attempts=2)
                 break
             except (urllib.error.URLError, TimeoutError):
                 continue
-        if data is None:
-            raise
+        if data is not None:
+            break
+        if attempt == rounds:
+            raise urllib.error.URLError(f"{name}: neither Launchpad nor the Ubuntu archive pool answered")
+        time.sleep(30 * attempt)
     if name in sums and hashlib.sha256(data).hexdigest() != sums[name]:
         raise RuntimeError(f"{url}: sha256 does not match the .dsc")
     return data
