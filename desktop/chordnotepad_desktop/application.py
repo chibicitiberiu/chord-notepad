@@ -274,7 +274,10 @@ class QtApplication:
                 core.appdata, log_level=core.config.get("log_level", "INFO"), console_output=True)
         self._uninstall_messages = install_message_handler()
         self.presenter = ErrorPresenter(self.host.post)
-        self.presenter.log_path = str(core.appdata.get_log_file_path())
+        # No logs folder (it couldn't be created; the session says so): the
+        # error dialogs mustn't point at a log file that isn't there.
+        log_file = core.appdata.get_log_file_path()
+        self.presenter.log_path = str(log_file) if log_file.parent.is_dir() else None
         self.presenter.install()
 
     # -- the session's events -------------------------------------------------------

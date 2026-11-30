@@ -197,6 +197,27 @@ def test_the_env_switch_hold_gives_a_fake_player_that_keeps_a_song_playing(tmp_p
         handle.shutdown()
 
 
+def test_the_session_starts_and_says_so_when_its_folders_cant_be_made(tmp_path):
+    """The desktop's snap couldn't make its config folder and never started;
+    the mobile hosts build the same core over their private folder."""
+    (tmp_path / "config").write_text("in the way")
+    (tmp_path / "data").write_text("in the way")
+    sink = Sink()
+    handle = embedded_host.start(platform=ANDROID, files_dir=str(tmp_path),
+                                 document_store=SwiftStore(), event_sink=sink,
+                                 player=FakePlayer(), configure_logging=False)
+    try:
+        sink.wait_for("EditorState")
+        settings = sink.wait_for("UserError", lambda d: d["title"] == "Settings")
+        assert settings["message"].startswith(
+            f"Settings can't be saved in {tmp_path / 'config' / 'chord-notepad'} (")
+        data = sink.wait_for("UserError", lambda d: d["title"] == "Data Folder")
+        assert data["message"].startswith(
+            f"Files can't be written to {tmp_path / 'data' / 'chord-notepad'} (")
+    finally:
+        handle.shutdown()
+
+
 def test_start_refuses_an_unknown_platform(tmp_path):
     with pytest.raises(ValueError):
         embedded_host.start(platform="unknown", files_dir=str(tmp_path), document_store=SwiftStore(),

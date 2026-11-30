@@ -67,7 +67,9 @@ def build_core_services(appdata: AppDataService, dispatch: Any, *,
     """Create the core services in dependency order and load the config.
 
     Args:
-        appdata: The data directories (created here if missing).
+        appdata: The data directories (created here if missing). One that
+            can't be created doesn't stop the start: the session tells the
+            user at ``start()`` (the settings or the data folder notice).
         dispatch: Anything with ``queue_ui_callback(cb)`` that posts to the
             session thread: the desktop ``Application``, or
             ``HostDispatch(host)``. Playback pings go through it.

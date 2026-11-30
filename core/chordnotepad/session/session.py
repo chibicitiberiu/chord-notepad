@@ -561,6 +561,7 @@ class AppSession:
         self._started = True
         self._feed_chord_sheet()
         self._report_unreadable_settings()
+        self._report_unwritable_data_folder()
         self._report_voicing_failure()
         # An audio export's temp file left by a crash (a newer one may be
         # another window's export in progress).
@@ -569,13 +570,29 @@ class AppSession:
 
     def _report_unreadable_settings(self) -> None:
         """Tell the user, once, that the settings file couldn't be read and
-        the app started on the defaults (the file was kept aside)."""
+        the app started on the defaults (the file was kept aside), or that
+        the settings can't be saved (``ConfigService.load_notice``)."""
         if self._services is None:
             return
         take = getattr(self._services.config, "take_load_notice", None)
         notice = take() if callable(take) else None
         if isinstance(notice, str) and notice:
+            logger.warning("Settings notice: %s", notice)
             self._emitter.emit(UserError(formatting.SETTINGS_TITLE, notice))
+
+    def _report_unwritable_data_folder(self) -> None:
+        """Tell the user that the data folder (the log, recovery copies,
+        export temp files) couldn't be created, so nothing is kept there.
+        The settings' own folder is :meth:`_report_unreadable_settings`'s."""
+        if self._services is None:
+            return
+        problem = getattr(self._services.appdata, "data_folder_problem", None)
+        found = problem() if callable(problem) else None
+        if isinstance(found, tuple):
+            folder, error = found
+            notice = formatting.data_folder_unwritable(folder, error)
+            logger.warning("Data folder notice: %s", notice)
+            self._emitter.emit(UserError(formatting.DATA_FOLDER_TITLE, notice))
 
     def shutdown(self) -> None:
         """Cancel pending work and stop observing; drops every listener."""

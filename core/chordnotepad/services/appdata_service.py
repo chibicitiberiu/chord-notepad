@@ -1,11 +1,22 @@
 """Application data directory management service."""
 
+import logging
 import os
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from chordnotepad.constants import APP_ID, CONFIG_FILENAME, LOG_FILENAME
+
+logger = logging.getLogger(__name__)
+
+
+def failure_reason(error: BaseException) -> str:
+    """Why a file operation failed, for a notice that names the path itself:
+    an OSError's own words ("Permission denied"), anything else's text."""
+    if isinstance(error, OSError) and error.strerror:
+        return error.strerror
+    return str(error) or type(error).__name__
 
 
 def _xdg_dir(variable: str, default: Path) -> Path:
@@ -43,6 +54,9 @@ class AppDataService:
         self._config_dir: Optional[Path] = None
         self._logs_dir: Optional[Path] = None
         self._cache_dir: Optional[Path] = None
+        #: The folders the last :meth:`ensure_directories_exist` couldn't
+        #: create, and why.
+        self.not_created: List[Tuple[Path, OSError]] = []
 
     def get_app_data_dir(self) -> Path:
         """Get the main application data directory.
@@ -111,8 +125,19 @@ class AppDataService:
 
         return self._cache_dir
 
-    def ensure_directories_exist(self) -> None:
-        """Create all necessary directories if they don't exist."""
+    def ensure_directories_exist(self) -> List[Tuple[Path, OSError]]:
+        """Create the app's folders that don't exist yet.
+
+        A folder that can't be created (no permission, a read-only disk, a
+        file in its place) is logged and skipped, never raised: the app runs
+        without it and says so. The config's save at load fails and sets its
+        notice; the session reports :meth:`data_folder_problem`. The other
+        folders are still created.
+
+        Returns:
+            The folders that couldn't be created and why (also in
+            :attr:`not_created`).
+        """
         directories = [
             self.get_app_data_dir(),
             self.get_config_dir(),
@@ -120,8 +145,26 @@ class AppDataService:
             self.get_cache_dir(),
         ]
 
+        self.not_created = []
         for directory in directories:
-            directory.mkdir(parents=True, exist_ok=True)
+            try:
+                directory.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                logger.error("Could not create the folder %s: %s", directory, e)
+                self.not_created.append((directory, e))
+        return list(self.not_created)
+
+    def data_folder_problem(self) -> Optional[Tuple[Path, OSError]]:
+        """The first of the data, logs and cache folders that
+        :meth:`ensure_directories_exist` couldn't create, and why; None if
+        it made them all. A folder that is the config folder or inside it
+        (Windows and macOS keep both in one) is left out: the settings
+        notice already names it."""
+        config_dir = self.get_config_dir()
+        for directory, error in self.not_created:
+            if directory != config_dir and config_dir not in directory.parents:
+                return directory, error
+        return None
 
     def get_config_file_path(self, filename: str = CONFIG_FILENAME) -> Path:
         """Get the full path to a config file.

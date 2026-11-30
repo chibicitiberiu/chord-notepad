@@ -14,7 +14,7 @@ from chordnotepad.models.voicing_versions import (
     ENSEMBLE_NEGATED_FLAT_KEYS, FRETBOARD_NEGATED_KEYS, migrate_voicing,
 )
 from chordnotepad.exceptions import ConfigurationError
-from chordnotepad.services.appdata_service import AppDataService
+from chordnotepad.services.appdata_service import AppDataService, failure_reason
 from chordnotepad.constants import CONFIG_VERSION
 
 
@@ -141,6 +141,13 @@ READ_ONLY_NOTICE = ("Settings couldn't be read, so the app started with default 
                     "Changes won't be saved this session; the settings file was left as it is.")
 
 
+def save_failed_notice(folder: Path, reason: str) -> str:
+    """The startup notice when the settings couldn't be saved at load: their
+    folder can't be created or written (``reason``: "Permission denied")."""
+    return (f"Settings can't be saved in {folder} ({reason}), so changes to them "
+            "won't be kept after the app closes.")
+
+
 def effective_version(data: dict, version: int) -> int:
     """The version a saved config's migrations start from.
 
@@ -195,7 +202,9 @@ class ConfigService:
       or that the migrations or ``Config.from_dict`` fail on (a bug) stays
       where it is, and the app runs on the defaults without saving anything
       this run (:attr:`read_only`), with its own notice;
-    * a save that fails at load keeps the loaded config in memory.
+    * a save that fails at load (the folder can't be created or written)
+      keeps the loaded config in memory, and :attr:`load_notice` names the
+      folder.
 
     Backups are never deleted.
     """
@@ -209,7 +218,8 @@ class ConfigService:
         # None when the file on disk needs none.
         self._backup_label: Optional[str] = None
         #: Set when the settings file couldn't be read and the app started on
-        #: the defaults: what to tell the user, once (see take_load_notice).
+        #: the defaults, or the settings couldn't be saved at load: what to
+        #: tell the user, once (see take_load_notice).
         self.load_notice: Optional[str] = None
         #: True when the file on disk couldn't be read and mustn't be replaced
         #: by the defaults: every save this run is refused.
@@ -305,13 +315,17 @@ class ConfigService:
         return changed
 
     def _save_at_load(self, what: str) -> None:
-        """Save during load; a failure (disk full, read-only) is logged and
-        the config stays in memory, never reset."""
+        """Save during load; a failure (disk full, a folder that can't be
+        created or written) keeps the config in memory, never reset, and
+        sets :attr:`load_notice` to say where and why."""
         self._logger.info(f"Saving {what}")
         try:
             self.save_config()
         except ConfigurationError as e:
             self._logger.error(f"Could not save {what}; keeping it in memory: {e}")
+            if self.load_notice is None:
+                self.load_notice = save_failed_notice(
+                    self._config_file_path.parent, failure_reason(e.__cause__ or e))
 
     def _start_set_aside(self) -> Config:
         """The file's content is damaged: set it aside and start on the defaults."""
@@ -434,7 +448,7 @@ class ConfigService:
 
         except Exception as e:
             self._logger.error(f"Failed to save configuration: {e}")
-            raise ConfigurationError(f"Failed to save configuration: {e}")
+            raise ConfigurationError(f"Failed to save configuration: {e}") from e
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get a configuration value by key.

@@ -64,6 +64,33 @@ def test_smoke_starts_and_quits_cleanly(tmp_path):
     assert "Application shutdown complete" in log.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("blocked", ["read-only", "a file in its place"])
+def test_smoke_starts_when_the_settings_folder_cant_be_made(tmp_path, blocked):
+    """The snap rebuild's first runs: the settings folder was out of reach
+    (confinement), the app couldn't start, and its "couldn't start" window
+    waited for a click until CI was cancelled. It now starts on the default
+    settings and says they can't be saved; the timeout catches a hang."""
+    env = throwaway_env(tmp_path)
+    config_home = Path(env["XDG_CONFIG_HOME"])
+    folder = config_home / "chord-notepad"
+    if blocked == "read-only":
+        if os.geteuid() == 0:
+            pytest.skip("root writes anywhere")
+        config_home.chmod(0o555)
+    else:
+        folder.write_text("in the way")
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "chordnotepad_desktop", "--smoke"],
+            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+    finally:
+        config_home.chmod(0o700)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Application initialization complete" in result.stdout
+    assert f"Settings notice: Settings can't be saved in {folder} (" in result.stdout
+    assert "Application shutdown complete" in result.stdout
+
+
 def test_ui_qt_is_still_accepted(tmp_path):
     """Older scripts and a relaunch of an old command line may pass ``--ui qt``."""
     result = subprocess.run(

@@ -9,6 +9,7 @@ from typing import Any, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
 from chordnotepad.models.ensemble_spec import BUILTIN_ENSEMBLES
 from chordnotepad.models.fretboard_spec import BUILTIN_FRETBOARDS
+from chordnotepad.services.appdata_service import failure_reason
 from chordnotepad.session.platform import ANDROID, DESKTOP, pick
 from chordnotepad.session.state import InstrumentFamily, MenuItem
 
@@ -538,6 +539,17 @@ SETTINGS_TITLE = "Settings"
 def settings_save_failed(reason: str) -> str:
     """The message for a config that couldn't be written at Save."""
     return f"Could not save settings.\n\n{reason}"
+
+
+#: The title of the startup notice that the data folder couldn't be created.
+DATA_FOLDER_TITLE = "Data Folder"
+
+
+def data_folder_unwritable(folder: Any, error: BaseException) -> str:
+    """The startup notice for a data folder (``AppDataService
+    .data_folder_problem``) that couldn't be created."""
+    return (f"Files can't be written to {folder} ({failure_reason(error)}), so the log and "
+            "the other files the app keeps there won't be saved this session.")
 
 
 # -- chord identifier --------------------------------------------------------------

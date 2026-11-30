@@ -23,7 +23,7 @@ from chordnotepad.models.voicing_versions import VOICING_VERSION
 from chordnotepad.services import config_service as config_service_module
 from chordnotepad.services.appdata_service import AppDataService
 from chordnotepad.services.config_service import (
-    READ_ONLY_NOTICE, ConfigService, effective_version,
+    READ_ONLY_NOTICE, ConfigService, effective_version, save_failed_notice,
 )
 from chordnotepad.session import formatting
 from chordnotepad.session.bootstrap import build_core_services, create_session
@@ -483,7 +483,10 @@ def test_a_failed_save_during_migration_neither_resets_nor_renames(tmp_path):
         config = service.load_config()
     assert config.bpm == 99 and config.voicings == {"Mine": _GUITAR}
     assert _path(tmp_path).read_bytes() == original
-    assert _backups(tmp_path, "corrupt") == [] and service.load_notice is None
+    assert _backups(tmp_path, "corrupt") == []
+    # Said, not only logged: the settings won't be kept.
+    assert service.load_notice == save_failed_notice(tmp_path, "disk full")
+    assert not service.read_only
     # The backup was made before the write failed.
     [backup] = _backups(tmp_path)
     assert backup.read_bytes() == original
@@ -526,3 +529,62 @@ def test_a_second_load_of_a_migrated_file_changes_nothing(tmp_path):
     _service(tmp_path).load_config()
     assert _path(tmp_path).read_bytes() == migrated
     assert len(_backups(tmp_path)) == 1
+
+
+# -- a settings folder that can't be written ------------------------------------------
+# The snap with the session's XDG_CONFIG_HOME (~/.config, which confinement
+# keeps out of reach) couldn't create its folder; the app showed "couldn't
+# start" (and --smoke waited on that window forever). It now starts on the
+# defaults and says where the settings can't be saved.
+
+
+def _start_session(root):
+    host = ManualHost()
+    services = build_core_services(AppDataService(root=root), HostDispatch(host),
+                                   player=FakePlayer())
+    session = create_session(host, services, InMemoryDocumentStore(), chord_sheet=False)
+    recorder = EventRecorder()
+    session.subscribe(recorder)
+    session.start()
+    return services, recorder
+
+
+def test_a_settings_folder_that_cant_be_created_starts_with_a_notice(tmp_path):
+    (tmp_path / "config").write_text("in the way")
+    services, recorder = _start_session(tmp_path)
+    folder = tmp_path / "config" / "chord-notepad"
+    assert services.config.config == Config()  # running on the defaults
+    [error] = [e for e in recorder.of_type(UserError) if e.title == formatting.SETTINGS_TITLE]
+    assert error.message.startswith(f"Settings can't be saved in {folder} (")
+    assert error.message.endswith("so changes to them won't be kept after the app closes.")
+    # Only the settings notice: the data folder was made.
+    assert [e for e in recorder.of_type(UserError)
+            if e.title == formatting.DATA_FOLDER_TITLE] == []
+
+
+def test_a_read_only_settings_folder_says_permission_denied(tmp_path):
+    import os
+    if os.geteuid() == 0:
+        pytest.skip("root writes anywhere")
+    folder = tmp_path / "config" / "chord-notepad"
+    folder.mkdir(parents=True)
+    folder.chmod(0o555)
+    try:
+        service = ConfigService(AppDataService(root=tmp_path))
+        assert service.load_config() == Config()
+        assert service.load_notice == save_failed_notice(folder, "Permission denied")
+    finally:
+        folder.chmod(0o755)
+    assert list(folder.iterdir()) == []  # no settings.json, no leftover .tmp
+
+
+def test_a_data_folder_that_cant_be_created_starts_with_its_own_notice(tmp_path):
+    (tmp_path / "data").write_text("in the way")
+    services, recorder = _start_session(tmp_path)
+    folder = tmp_path / "data" / "chord-notepad"
+    [error] = recorder.of_type(UserError)
+    assert error.title == formatting.DATA_FOLDER_TITLE
+    assert error.message.startswith(f"Files can't be written to {folder} (")
+    assert "the log" in error.message
+    # The settings were saved: their folder is fine.
+    assert (tmp_path / "config" / "chord-notepad" / "settings.json").is_file()
