@@ -1,0 +1,81 @@
+name: Rebuild snap
+
+# Rebuilds only the snap (both architectures) from a given ref and uploads it
+# to one Snap Store channel, to pick up Ubuntu security updates of the staged
+# packages without cutting a release. It publishes nothing anywhere else.
+# Stable: ref v<current release> and channel stable (candidate and beta follow
+# it). Edge: ref main and channel edge.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or branch to build (e.g. v0.6.2 for stable, main for edge)'
+        required: true
+        type: string
+      channel:
+        description: 'Snap Store channel'
+        required: true
+        default: 'edge'
+        type: choice
+        options:
+          - edge
+          - stable
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    name: Snap ${{ matrix.linux_arch }}
+    environment: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            linux_arch: x64
+          - os: ubuntu-24.04-arm
+            linux_arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth imagemagick librsvg2-bin
+          pip install pipenv==2025.0.4
+          pipenv sync --dev
+          sudo snap install lxd
+          sudo lxd init --auto
+          # Docker's firewall rules drop traffic from the LXD bridge otherwise
+          sudo iptables -P FORWARD ACCEPT
+          sudo snap install snapcraft --classic
+
+      - name: Build snap
+        run: make snap LINUX_ARCH=${{ matrix.linux_arch }} SNAPCRAFT="sudo SNAPCRAFT_BUILD_INFO=1 snapcraft"
+
+      - name: Show the staged libasound2 packages
+        run: |
+          unsquashfs -q -n -cat dist/ChordNotepad-linux-${{ matrix.linux_arch }}.snap snap/manifest.yaml | grep -i -B1 -A1 asound || true
+
+      - name: Smoke-test snap
+        run: make snap-check LINUX_ARCH=${{ matrix.linux_arch }}
+
+      - name: Smoke-test the Qt window (snap)
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" make snap-qt-check LINUX_ARCH=${{ matrix.linux_arch }}
+
+      - name: Publish snap
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          snapcraft upload --release="${{ inputs.channel }}" dist/ChordNotepad-linux-${{ matrix.linux_arch }}.snap
