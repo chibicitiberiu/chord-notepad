@@ -122,7 +122,9 @@ def _get_ubuntu_file(url: str, source: str, sums: dict, rounds: int = 3) -> byte
     for attempt in range(1, rounds + 1):
         for candidate in candidates:
             try:
-                data = _get(candidate, timeout=300, attempts=2)
+                # A short socket timeout for the pool: a component that doesn't
+                # hold the package can hang instead of answering 404.
+                data = _get(candidate, timeout=60 if candidate.startswith(ARCHIVE_POOL) else 300, attempts=2)
             except (urllib.error.URLError, TimeoutError) as e:
                 print(f"warning: {candidate}: {e}", file=sys.stderr)
                 continue
