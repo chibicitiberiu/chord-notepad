@@ -28,6 +28,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import io
 import json
@@ -86,6 +87,50 @@ def _get(url: str, timeout: int, attempts: int = 4) -> bytes:
                 raise
             print(f"warning: {url}: {e}; retrying ({attempt}/{attempts - 1})", file=sys.stderr)
             time.sleep(10 * attempt)
+
+
+ARCHIVE_POOL = "https://archive.ubuntu.com/ubuntu/pool"
+
+
+def dsc_sha256(dsc: bytes) -> dict:
+    """{file name: sha256} from the Checksums-Sha256 field of a .dsc."""
+    sums, in_field = {}, False
+    for line in dsc.decode("utf-8", "replace").splitlines():
+        if line.startswith("Checksums-Sha256:"):
+            in_field = True
+        elif in_field and line.startswith(" "):
+            digest, _, name = line.split()
+            sums[name] = digest
+        elif in_field:
+            break
+    return sums
+
+
+def _get_ubuntu_file(url: str, source: str, sums: dict) -> bytes:
+    """A source package file from Launchpad. When Launchpad keeps failing (one
+    file of alsa-lib answered 503 for hours and failed a nightly) it comes from
+    the Ubuntu archive pool instead, checked against the .dsc's sha256 so the
+    bytes are the same ones."""
+    name = url.rsplit("/", 1)[1]
+    try:
+        data = _get(url, timeout=300)
+    except (urllib.error.URLError, TimeoutError) as e:
+        if name not in sums and not name.endswith(".dsc"):
+            raise
+        print(f"warning: {url}: {e}; trying the Ubuntu archive pool", file=sys.stderr)
+        prefix = source[:4] if source.startswith("lib") else source[0]
+        data = None
+        for component in ("main", "universe", "restricted", "multiverse"):
+            try:
+                data = _get(f"{ARCHIVE_POOL}/{component}/{prefix}/{source}/{name}", timeout=300, attempts=2)
+                break
+            except (urllib.error.URLError, TimeoutError):
+                continue
+        if data is None:
+            raise
+    if name in sums and hashlib.sha256(data).hexdigest() != sums[name]:
+        raise RuntimeError(f"{url}: sha256 does not match the .dsc")
+    return data
 
 
 def _launchpad(params: dict) -> dict:
@@ -289,10 +334,15 @@ def main() -> int:
                 lines.append(f"  https://launchpad.net/ubuntu/+source/{item['source']}/{item['version']}")
                 if fetch_it:
                     print(f"warning: no source files found for {item['source']} {item['version']}", file=sys.stderr)
+            sums = {}
+            if fetch_it:
+                for url in urls:
+                    if url.endswith(".dsc"):
+                        sums = dsc_sha256(_get_ubuntu_file(url, item["source"], {}))
             for url in urls:
                 name = url.rsplit("/", 1)[1]
                 if fetch_it:
-                    files[f"ubuntu/{name}"] = _get(url, timeout=300)
+                    files[f"ubuntu/{name}"] = _get_ubuntu_file(url, item["source"], sums)
                 lines.append(f"  {url}" + ("  (in this bundle)" if fetch_it else ""))
             if fetch_it and urls:
                 included.append(f"{item['source']} {item['version']}")

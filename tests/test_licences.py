@@ -750,3 +750,40 @@ def test_source_bundle_downloads_retry_server_errors_only(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         msb._get("https://x", timeout=1)
     assert replies == []
+
+
+def test_source_bundle_falls_back_to_archive_pool_and_checks_sha256(monkeypatch):
+    import hashlib
+    import io
+    import urllib.error
+
+    import make_source_bundle as msb
+
+    body = b"orig tarball"
+    sums = msb.dsc_sha256(
+        b"Format: 3.0\nChecksums-Sha256:\n " + hashlib.sha256(body).hexdigest().encode()
+        + b" 12 a_1.orig.tar.bz2\nFiles:\n abc 1 a_1.orig.tar.bz2\n")
+    assert list(sums) == ["a_1.orig.tar.bz2"]
+
+    calls = []
+
+    def urlopen(request, timeout):
+        calls.append(request.full_url)
+        if "launchpad.net" in request.full_url or "/main/" in request.full_url:
+            raise urllib.error.HTTPError(request.full_url, 503, "err", {}, io.BytesIO())
+        return io.BytesIO(sums_body[0])
+
+    sums_body = [body]
+    monkeypatch.setattr(msb.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(msb.time, "sleep", lambda s: None)
+    url = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/a/1/a_1.orig.tar.bz2"
+    assert msb._get_ubuntu_file(url, "a", sums) == body
+    assert calls[-1] == f"{msb.ARCHIVE_POOL}/universe/a/a/a_1.orig.tar.bz2"
+
+    sums_body[0] = b"tampered"
+    with pytest.raises(RuntimeError):
+        msb._get_ubuntu_file(url, "a", sums)
+
+    # no checksum known: no fallback, the failure stands
+    with pytest.raises(urllib.error.HTTPError):
+        msb._get_ubuntu_file(url, "a", {})
