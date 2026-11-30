@@ -790,10 +790,14 @@ def test_export_audio_suggests_the_wav_name_and_writes_it(qapp, qtbot, tmp_path)
         assert picker.property("selectedFile").fileName() == "One two three four.wav"
         assert list(picker.property("nameFilters")) == ["WAV audio (*.wav)", "All files (*)"]
         accept(app, tmp_path / "song")
-        out, cache = tmp_path / "song.wav", tmp_path / "appdata" / "cache"
-        # Copied from the temp file, which goes once the copy is done.
+        from chordnotepad.services.appdata_service import AppDataService
+        out = tmp_path / "song.wav"
+        cache = AppDataService(root=app.harness.root).get_cache_dir()
+        # Copied from the temp file, which goes once the copy is done; the
+        # song.wav alone can be read mid-copy.
         app.qtbot.waitUntil(lambda: out.exists() and not list(cache.glob("audio-export-*")),
                             timeout=20000)
+        assert cache.is_dir()         # the temp went from here, not a folder never made
         data = out.read_bytes()
         assert data[:4] == b"RIFF" and data[8:12] == b"WAVE" and len(data) > 44100 * 4
         status = app.it("statusText")
