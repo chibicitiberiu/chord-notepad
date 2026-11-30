@@ -77,13 +77,14 @@ jobs:
       - name: Smoke-test snap
         run: make snap-check LINUX_ARCH=${{ matrix.linux_arch }}
 
-      # sudo snapcraft leaves ~/.config owned by root here (build.yml's lane
-      # has the earlier Linux-binary smoke test create it as the runner user);
-      # the app then fails to make its config folder and hangs.
-      - name: Make ~/.config writable
+      # build.yml's lane has the earlier Linux-binary smoke test create this
+      # folder as the runner user; without it the snapped app can't make it
+      # (confinement) and its --smoke run hangs after the error.
+      - name: Create the config folder like the release lane
         run: |
           sudo mkdir -p "$HOME/.config"
           sudo chown "$(id -u):$(id -g)" "$HOME/.config"
+          mkdir -p "$HOME/.config/chord-notepad"
 
       - name: Smoke-test the Qt window (snap)
         timeout-minutes: 5
