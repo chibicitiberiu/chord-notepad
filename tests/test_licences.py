@@ -778,7 +778,7 @@ def test_source_bundle_falls_back_to_archive_pool_and_checks_sha256(monkeypatch)
     monkeypatch.setattr(msb.time, "sleep", lambda s: None)
     url = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/a/1/a_1.orig.tar.bz2"
     assert msb._get_ubuntu_file(url, "a", sums) == body
-    assert calls[-1] == f"{msb.ARCHIVE_POOL}/universe/a/a/a_1.orig.tar.bz2"
+    assert calls[-1] == f"{msb.ARCHIVE_POOL}/universe/a/a/a_1.orig.tar.bz2"  # pool before Launchpad
 
     sums_body[0] = b"tampered"
     with pytest.raises(RuntimeError):
