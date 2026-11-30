@@ -91,6 +91,29 @@ def test_smoke_starts_when_the_settings_folder_cant_be_made(tmp_path, blocked):
     assert "Application shutdown complete" in result.stdout
 
 
+#: Starts the app with a start that fails (``-c`` code; argv after it).
+FAILING_START = """
+from chordnotepad_desktop import application, launcher
+
+def start(self, app):
+    raise RuntimeError("the start failed")
+
+application.QtApplication.start = start
+launcher.main()
+"""
+
+
+def test_a_failed_start_under_smoke_exits_at_once_with_the_error(tmp_path):
+    """--smoke prints why the app couldn't start and exits 1: the window
+    that says so waits to be closed, and nobody closes it in a build."""
+    result = subprocess.run(
+        [sys.executable, "-c", FAILING_START, "--smoke"],
+        cwd=tmp_path, env=throwaway_env(tmp_path), capture_output=True, text=True, timeout=60)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "Chord Notepad couldn't start." in result.stderr
+    assert "the start failed" in result.stderr
+
+
 def test_ui_qt_is_still_accepted(tmp_path):
     """Older scripts and a relaunch of an old command line may pass ``--ui qt``."""
     result = subprocess.run(

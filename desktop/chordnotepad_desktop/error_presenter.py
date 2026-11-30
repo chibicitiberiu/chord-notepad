@@ -218,20 +218,27 @@ class ErrorPresenter(QObject):
         self.report_from_any_thread(exc_info, f"thread {name}")
 
 
-def show_fatal_error(exc: BaseException, log_path: Optional[str] = None) -> None:
+def show_fatal_error(exc: BaseException, log_path: Optional[str] = None, *,
+                     window: bool = True) -> None:
     """Tell the user the app couldn't start, in a window of its own if possible.
 
-    Needs a ``QGuiApplication``; without one (or if the window can't be
-    shown) the text goes to stderr, which is all that is left.
+    The window waits until it is closed. Needs a ``QGuiApplication``;
+    without one (or if the window can't be shown) the text goes to stderr,
+    which is all that is left.
+
+    Args:
+        window: False for a run nobody watches (``--smoke``): the text goes
+            to stderr at once, as a window nobody closes would wait forever.
     """
     message = fatal_message(exc, log_path)
-    try:
-        if not _show_fatal_window(message):
-            raise RuntimeError("no window")
-    except Exception:
-        logger.debug("The fatal error window couldn't be shown", exc_info=True)
-        if sys.stderr is not None:
-            print(message, file=sys.stderr)
+    if window:
+        try:
+            if _show_fatal_window(message):
+                return
+        except Exception:
+            logger.debug("The fatal error window couldn't be shown", exc_info=True)
+    if sys.stderr is not None:
+        print(message, file=sys.stderr)
 
 
 def _show_fatal_window(message: str) -> bool:

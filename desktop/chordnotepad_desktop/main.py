@@ -20,7 +20,9 @@ Open's error message and the app starts all the same.
 
 ``--smoke`` loads the window, waits until its content is shown and quits:
 exit code 0 when the QML loaded without a warning, 1 otherwise. The
-packaging tracer (plan C5) runs it inside each build.
+packaging tracer (plan C5) runs it inside each build. An error that stops
+the start goes to stderr (exit code 1), not to the "couldn't start" window,
+which would wait for a click that never comes.
 ``--software-rendering`` draws without the GPU (see ``rendering.py``).
 """
 
@@ -199,7 +201,8 @@ def run(paths: AppPaths, argv, build_info: Optional[dict] = None) -> int:
     except Exception as e:
         logger.critical("Fatal error: %s", e, exc_info=True)
         qt.shutdown()
-        show_fatal_error(e, qt.log_path)
+        # --smoke: nobody would close the window, so it would wait forever.
+        show_fatal_error(e, qt.log_path, window=not options.smoke)
         return 1
     if options.smoke:
         main.dpr.revealed.connect(lambda: QTimer.singleShot(SMOKE_LINGER_MS, app.quit))
