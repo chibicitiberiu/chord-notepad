@@ -91,6 +91,20 @@ def test_smoke_starts_when_the_settings_folder_cant_be_made(tmp_path, blocked):
     assert "Application shutdown complete" in result.stdout
 
 
+def test_smoke_starts_when_the_data_folder_cant_be_made(tmp_path):
+    """No log file, no recovery copies: the app starts and says so."""
+    env = throwaway_env(tmp_path)
+    folder = Path(env["XDG_DATA_HOME"]) / "chord-notepad"
+    folder.write_text("in the way")
+    result = subprocess.run(
+        [sys.executable, "-m", "chordnotepad_desktop", "--smoke"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"Data folder notice: Files can't be written to {folder} (" in result.stdout
+    assert "Settings notice" not in result.stdout  # the settings were saved
+    assert "Application shutdown complete" in result.stdout
+
+
 #: Starts the app with a start that fails (``-c`` code; argv after it).
 FAILING_START = """
 from chordnotepad_desktop import application, launcher
