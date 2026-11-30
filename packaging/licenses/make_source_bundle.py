@@ -135,23 +135,22 @@ def _get_ubuntu_file(url: str, source: str, sums: dict, rounds: int = 3) -> byte
 
 
 def _launchpad(params: dict) -> dict:
-    return json.loads(_get(LAUNCHPAD + "?" + urllib.parse.urlencode(params), timeout=60))
+    return json.loads(_get(LAUNCHPAD + "?" + urllib.parse.urlencode(params), timeout=60, attempts=6))
 
 
 def ubuntu_source_files(source: str, version: str) -> list:
-    """Launchpad URLs of a source package's files (.dsc, .orig, .debian), [] if unknown."""
+    """Launchpad URLs of a source package's files (.dsc, .orig, .debian), [] if
+    Launchpad doesn't know it. A lookup that fails is an error: an empty list
+    would drop the package's source from the bundle without a trace."""
     try:
         found = _launchpad({"ws.op": "getPublishedSources", "source_name": source,
                             "version": version, "exact_match": "true", "ws.size": "1"})
         if not found.get("entries"):
             return []
         link = found["entries"][0]["self_link"] + "?ws.op=sourceFileUrls"
-        request = urllib.request.Request(link, headers={"User-Agent": "chord-notepad-licence-tools"})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return sorted(json.load(response))
+        return sorted(json.loads(_get(link, timeout=60, attempts=6)))
     except (OSError, ValueError, KeyError) as exc:
-        print(f"warning: Launchpad lookup of {source} {version} failed: {exc}", file=sys.stderr)
-        return []
+        raise RuntimeError(f"Launchpad lookup of {source} {version} failed: {exc}") from exc
 
 
 def ubuntu_source_of(binary: str, version: str) -> tuple:
@@ -163,7 +162,7 @@ def ubuntu_source_of(binary: str, version: str) -> tuple:
             entry = found["entries"][0]
             return entry["source_package_name"], entry["source_package_version"]
     except (OSError, ValueError, KeyError) as exc:
-        print(f"warning: Launchpad lookup of {binary} {version} failed: {exc}", file=sys.stderr)
+        raise RuntimeError(f"Launchpad lookup of {binary} {version} failed: {exc}") from exc
     return binary, version
 
 

@@ -787,3 +787,22 @@ def test_source_bundle_falls_back_to_archive_pool_and_checks_sha256(monkeypatch)
     # no checksum known: no fallback, the failure stands
     with pytest.raises(urllib.error.HTTPError):
         msb._get_ubuntu_file(url, "a", {})
+
+
+def test_launchpad_lookup_failure_is_an_error_not_a_missing_package(monkeypatch):
+    import urllib.error
+
+    import make_source_bundle as msb
+
+    def down(url, timeout, attempts=4):
+        raise urllib.error.URLError("503")
+
+    monkeypatch.setattr(msb, "_get", down)
+    with pytest.raises(RuntimeError):
+        msb.ubuntu_source_files("alsa-lib", "1")
+    with pytest.raises(RuntimeError):
+        msb.ubuntu_source_of("libasound2t64", "1")
+
+    monkeypatch.setattr(msb, "_get", lambda url, timeout, attempts=4: b'{"entries": []}')
+    assert msb.ubuntu_source_files("nothing", "1") == []
+    assert msb.ubuntu_source_of("nothing", "1") == ("nothing", "1")
