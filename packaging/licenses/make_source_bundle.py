@@ -112,10 +112,11 @@ def _get_ubuntu_file(url: str, source: str, sums: dict) -> bytes:
     the Ubuntu archive pool instead, checked against the .dsc's sha256 so the
     bytes are the same ones."""
     name = url.rsplit("/", 1)[1]
+    has_fallback = name in sums or name.endswith(".dsc")
     try:
-        data = _get(url, timeout=300)
+        data = _get(url, timeout=300, attempts=2 if has_fallback else 4)
     except (urllib.error.URLError, TimeoutError) as e:
-        if name not in sums and not name.endswith(".dsc"):
+        if not has_fallback:
             raise
         print(f"warning: {url}: {e}; trying the Ubuntu archive pool", file=sys.stderr)
         prefix = source[:4] if source.startswith("lib") else source[0]
