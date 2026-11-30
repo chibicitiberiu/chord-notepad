@@ -78,8 +78,10 @@ jobs:
         run: make snap-check LINUX_ARCH=${{ matrix.linux_arch }}
 
       # build.yml's lane has the earlier Linux-binary smoke test create this
-      # folder as the runner user; without it the snapped app can't make it
-      # (confinement) and its --smoke run hangs after the error.
+      # folder as the runner user. Refs before the snap launcher dropped the
+      # runner's XDG_CONFIG_HOME=~/.config need it: their app can't make the
+      # folder (confinement), and their --smoke run waits on the "couldn't
+      # start" window. Newer refs keep their settings under ~/snap instead.
       - name: Create the config folder like the release lane
         run: |
           sudo mkdir -p "$HOME/.config"

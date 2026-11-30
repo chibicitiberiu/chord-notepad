@@ -504,7 +504,12 @@ summary, description and icon come from the metainfo), and the smoke test.
 - **Interfaces:** `wayland`, `x11`, `opengl`, `desktop`, `desktop-legacy`, `audio-playback`, `home`,
   `network-bind`. All auto-connect, so revisions pass automated review.
 - **Launcher** (`packaging/snap/chord-notepad.sh`) points libpulse at the
-  user's sound server; inside a snap `XDG_RUNTIME_DIR` is per-snap.
+  user's sound server; inside a snap `XDG_RUNTIME_DIR` is per-snap. It also
+  drops an `XDG_CONFIG_HOME`, `XDG_DATA_HOME` or `XDG_CACHE_HOME` that points
+  into a hidden folder of the real home (`~/.config`; GitHub's runners set
+  that one): snapd passes them through, but the `home` plug can't write
+  there. The app then keeps its settings under `~/snap/chord-notepad/`, like
+  for everyone without those variables.
 
 ```bash
 make snap           # -> dist/ChordNotepad-linux-x64.snap (needs snapcraft + LXD; LINUX_ARCH=arm64 on an ARM machine)
