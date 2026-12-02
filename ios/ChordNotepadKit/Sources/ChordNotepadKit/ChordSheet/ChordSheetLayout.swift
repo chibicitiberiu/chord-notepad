@@ -115,3 +115,38 @@ public struct PlayheadFollower: Sendable, Equatable {
         return nil
     }
 }
+
+/// The view tabs (Android's `ViewTab`): a view the core can't show is
+/// greyed and still takes a tap, which keeps the view that shows and says
+/// why (the core's `disabled_reason`, Android's Toast). On iOS the tabs are
+/// a segmented control of equal segments.
+public enum ChordSheetTabs {
+    /// What choosing a tab does.
+    public enum Choice: Sendable, Equatable {
+        /// Show this view (`set_chord_sheet_view`).
+        case select(String)
+        /// Keep the view that shows and say this.
+        case explain(String)
+        /// Nothing: the view that shows, or an unavailable one with no reason.
+        case keep
+    }
+
+    /// Choosing the tab at `index` of `state.views`.
+    public static func choose(_ index: Int, in state: ChordSheetState) -> Choice {
+        guard state.views.indices.contains(index) else { return .keep }
+        let view = state.views[index]
+        if view.available {
+            return view.viewId == state.activeView ? .keep : .select(view.viewId)
+        }
+        if let reason = state.disabledReason, !reason.isEmpty { return .explain(reason) }
+        return .keep
+    }
+
+    /// The segment at `x` in a control `width` wide holding `count` equal
+    /// segments (the first on the right when `rightToLeft`), or nil outside it.
+    public static func segment(atX x: Double, width: Double, count: Int, rightToLeft: Bool = false) -> Int? {
+        guard count > 0, width > 0, x >= 0, x <= width else { return nil }
+        let slot = min(Int(x / (width / Double(count))), count - 1)
+        return rightToLeft ? count - 1 - slot : slot
+    }
+}

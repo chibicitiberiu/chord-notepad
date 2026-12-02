@@ -9,6 +9,8 @@ extension SheetColor {
 /// What the chord sheet's controls send; nil in the preview catalog.
 struct ChordSheetActions {
     var selectView: (String) -> Void
+    /// Why a dimmed view isn't shown (the core's reason, as the app's notice).
+    var explain: (String) -> Void
     var zoom: (Int) -> Void
     var audition: (Int) -> Void
     var setHeight: (Int) -> Void
@@ -89,7 +91,6 @@ struct ChordSheetPane: View {
     var actions: ChordSheetActions?
 
     @Environment(\.colorScheme) private var scheme
-    @State private var reason: String?
 
     private var colors: ChordSheetColors { .forScheme(dark: scheme == .dark) }
 
@@ -122,18 +123,6 @@ struct ChordSheetPane: View {
                         .multilineTextAlignment(.center)
                         .padding(8)
                 }
-                if let reason {
-                    VStack {
-                        Spacer()
-                        Text(reason)
-                            .font(.footnote)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.regularMaterial, in: Capsule())
-                            .padding(8)
-                    }
-                    .transition(.opacity)
-                }
             }
             .padding(.horizontal, ChordSheetPaneMetrics.stripInset)
             .padding(.bottom, ChordSheetPaneMetrics.stripInset)
@@ -141,15 +130,10 @@ struct ChordSheetPane: View {
         .background(colors.surfaceLow.swiftUI)
         .onAppear { source.follow(request) }
         .onChange(of: request) { _, newRequest in source.follow(newRequest) }
-        .task(id: reason) {
-            guard reason != nil else { return }
-            try? await Task.sleep(for: .seconds(2.5))
-            withAnimation { reason = nil }
-        }
     }
 
-    /// The views as a segmented control (choosing one the core can't show
-    /// says why and keeps the view) and the zoom buttons.
+    /// The views as a segmented control (one the core can't show is dimmed;
+    /// a tap on it keeps the view and says why) and the zoom buttons.
     private var header: some View {
         HStack(spacing: 4) {
             tabs
@@ -167,24 +151,13 @@ struct ChordSheetPane: View {
     }
 
     private var tabs: some View {
-        Picker("Chord sheet view", selection: Binding(get: { state.activeView }, set: { id in
-            guard id != state.activeView, let view = state.views.first(where: { $0.viewId == id }) else { return }
-            if view.available {
-                actions?.selectView(id)
-            } else if let why = state.disabledReason, !why.isEmpty {
-                withAnimation { reason = why }
-            }
-        })) {
-            ForEach(state.views, id: \.viewId) { view in
-                Text(view.label)
-                    .accessibilityHint(view.available ? "" : (state.disabledReason ?? ""))
-                    .tag(view.viewId)
+        ChordSheetViewPicker(views: state.views, activeView: state.activeView, reason: state.disabledReason) { index in
+            switch ChordSheetTabs.choose(index, in: state) {
+            case .select(let id): actions?.selectView(id)
+            case .explain(let reason): actions?.explain(reason)
+            case .keep: break
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
-        .accessibilityIdentifier("chord-sheet-views")
     }
 
     private func zoomButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -207,6 +180,199 @@ struct ChordSheetPane: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: ChordSheetPaneMetrics.progressHeight)
+    }
+}
+
+/// The chord sheet's views as UIKit's segmented control. SwiftUI's segmented
+/// Picker can't dim one segment, so this is the same system control with
+/// `setEnabled(false, forSegmentAt:)` on each view the core can't show: iOS
+/// dims it and never selects it. UIKit drops a tap on a dimmed segment, so
+/// a tap recognizer that takes only those touches reports it to `choose`,
+/// as VoiceOver's activation does (Android greys the tab and a tap on it
+/// shows a Toast).
+struct ChordSheetViewPicker: UIViewRepresentable {
+    let views: [ChordSheetView]
+    let activeView: String
+    /// Why the dimmed views can't be shown: their VoiceOver hint.
+    let reason: String?
+    /// A segment chosen, a dimmed one too.
+    let choose: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> ViewPickerControl {
+        let control = ViewPickerControl()
+        control.accessibilityIdentifier = "chord-sheet-views"
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        // Beside the control's own tracking, and only on dimmed segments (the delegate).
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        control.addGestureRecognizer(tap)
+        return control
+    }
+
+    func updateUIView(_ control: ViewPickerControl, context: Context) {
+        control.choose = choose
+        control.show(titles: views.map(\.label), enabled: views.map(\.available),
+                     selected: views.firstIndex { $0.viewId == activeView }, reason: reason)
+    }
+
+    /// As wide as offered, as the Picker was; the control's own height.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView control: ViewPickerControl, context: Context) -> CGSize? {
+        let fitted = control.intrinsicContentSize
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? fitted.width
+        return CGSize(width: width, height: fitted.height)
+    }
+
+    /// The control's target and its tap recognizer's delegate (not the
+    /// control itself, which may already be its own recognizers' delegate).
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        @objc func changed(_ control: ViewPickerControl) {
+            control.selectionChanged()
+        }
+
+        @objc func tapped(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let control = recognizer.view as? ViewPickerControl else { return }
+            control.tapped(at: recognizer.location(in: control))
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let control = recognizer.view as? ViewPickerControl else { return false }
+            return control.dimmedSegment(at: touch.location(in: control)) != nil
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            true
+        }
+    }
+}
+
+/// UIKit's segmented control for the chord sheet's views, with VoiceOver
+/// elements of its own, one per segment: UIKit's take no hint, and a dimmed
+/// one says why it is dimmed, as the Picker's segments did.
+final class ViewPickerControl: UISegmentedControl {
+    /// A segment chosen by a tap or VoiceOver, a dimmed one too.
+    var choose: (Int) -> Void = { _ in }
+    private var activeIndex = UISegmentedControl.noSegment
+    private var reason: String?
+    private var elements: [SegmentElement] = []
+
+    private var rightToLeft: Bool { effectiveUserInterfaceLayoutDirection == .rightToLeft }
+
+    /// Show the session's views: their titles, which can be chosen, the one showing.
+    func show(titles: [String], enabled: [Bool], selected: Int?, reason: String?) {
+        if (0..<numberOfSegments).map({ titleForSegment(at: $0) ?? "" }) != titles {
+            removeAllSegments()
+            for (index, title) in titles.enumerated() {
+                insertSegment(withTitle: title, at: index, animated: false)
+            }
+        }
+        for (index, on) in enabled.enumerated() where index < numberOfSegments && isEnabledForSegment(at: index) != on {
+            setEnabled(on, forSegmentAt: index)
+        }
+        activeIndex = selected ?? UISegmentedControl.noSegment
+        if selectedSegmentIndex != activeIndex { selectedSegmentIndex = activeIndex }
+        self.reason = reason
+        updateElements()
+    }
+
+    /// The dimmed segment under `point`, or nil.
+    func dimmedSegment(at point: CGPoint) -> Int? {
+        guard let index = ChordSheetTabs.segment(atX: Double(point.x), width: Double(bounds.width),
+                                                  count: numberOfSegments, rightToLeft: rightToLeft),
+              !isEnabledForSegment(at: index) else { return nil }
+        return index
+    }
+
+    /// A tap UIKit dropped: on a dimmed segment, it is chosen (and says why).
+    func tapped(at point: CGPoint) {
+        let x = min(max(point.x, 0), bounds.width)
+        if let index = dimmedSegment(at: CGPoint(x: x, y: point.y)) { choose(index) }
+    }
+
+    /// UIKit selected a segment. A dimmed one would go straight back to the
+    /// view that shows (UIKit doesn't select those); the session's answer
+    /// moves the selection otherwise.
+    func selectionChanged() {
+        let index = selectedSegmentIndex
+        if index >= 0, index < numberOfSegments, !isEnabledForSegment(at: index) {
+            selectedSegmentIndex = activeIndex
+        }
+        updateElements()
+        choose(index)
+    }
+
+    // MARK: VoiceOver
+
+    override var isAccessibilityElement: Bool {
+        get { false }
+        set {}
+    }
+
+    override var accessibilityElements: [Any]? {
+        get { elements }
+        set {}
+    }
+
+    override func accessibilityElementCount() -> Int { elements.count }
+
+    override func accessibilityElement(at index: Int) -> Any? {
+        elements.indices.contains(index) ? elements[index] : nil
+    }
+
+    override func index(ofAccessibilityElement element: Any) -> Int {
+        elements.firstIndex { $0 === (element as AnyObject) } ?? NSNotFound
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        placeElements()
+    }
+
+    /// The elements' labels, hints and traits; made again only when the segments change.
+    private func updateElements() {
+        if elements.count != numberOfSegments {
+            elements = (0..<numberOfSegments).map { SegmentElement(control: self, segment: $0) }
+        }
+        for element in elements {
+            let segment = element.segment
+            let enabled = isEnabledForSegment(at: segment)
+            element.accessibilityLabel = titleForSegment(at: segment)
+            element.accessibilityHint = enabled ? nil : reason
+            var traits: UIAccessibilityTraits = .button
+            if segment == selectedSegmentIndex { traits.insert(.selected) }
+            if !enabled { traits.insert(.notEnabled) }
+            element.accessibilityTraits = traits
+        }
+        placeElements()
+    }
+
+    /// Each element over its segment (equal widths, as `dimmedSegment` assumes).
+    private func placeElements() {
+        guard !elements.isEmpty else { return }
+        let width = bounds.width / CGFloat(elements.count)
+        for element in elements {
+            let slot = rightToLeft ? elements.count - 1 - element.segment : element.segment
+            element.accessibilityFrameInContainerSpace = CGRect(x: CGFloat(slot) * width, y: 0, width: width,
+                                                                height: bounds.height)
+        }
+    }
+
+    private final class SegmentElement: UIAccessibilityElement {
+        let segment: Int
+
+        init(control: ViewPickerControl, segment: Int) {
+            self.segment = segment
+            super.init(accessibilityContainer: control)
+        }
+
+        override func accessibilityActivate() -> Bool {
+            guard let control = accessibilityContainer as? ViewPickerControl else { return false }
+            control.choose(segment)
+            return true
+        }
     }
 }
 

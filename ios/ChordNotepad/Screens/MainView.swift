@@ -148,6 +148,7 @@ struct MainView: View {
             ribbon: { editor.perform($0) },
             chordSheet: ChordSheetActions(
                 selectView: { model.session?.submit(.setChordSheetView(viewId: $0)) },
+                explain: { model.notice($0) },
                 zoom: { model.session?.submit(.chordSheetZoom(step: $0)) },
                 audition: { model.audition(index: $0) },
                 setHeight: { model.session?.submit(.setChordSheetHeight(px: $0)) }),

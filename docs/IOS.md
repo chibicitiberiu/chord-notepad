@@ -221,7 +221,7 @@ What the tests cover:
 | `TextInputTests` | Android's `PasteNormalizationTest`, `ChordWrapTest`, `TextScrollTest` and `DirectiveHintControllerTest`, case for case |
 | `ChordSheetGeometryTests` | Android's `ChordSheetGeometryTest`, case for case: anchors, hit-testing, gutter variants, culling, lane clips, auto-scroll, zoom steps, Tk colours, requests; the scroll after a new buffer |
 | `ChordSheetThemeTests` | Android's `ChordSheetThemeTest` and `ChordSheetPaperTest` as behaviour: the light theme keeps the buffer's colours, the dark one maps them; the palette |
-| `ChordSheetLayoutTests` | Android's `ChordSheetSplitTest`, the pane's content height, when the strip follows the playhead |
+| `ChordSheetLayoutTests` | Android's `ChordSheetSplitTest`, the pane's content height, when the strip follows the playhead, the view tabs (a view the core can't show keeps the view and says why; the segment under a touch) |
 | `ChordSheetLoaderTests` | Android's `ChordSheetControllerTest`: one fetch per distinct request after the settle time, no song, a newer version, the loading flag, stale replies dropped |
 | `SheetPainterTests` | the painter on the Android fixtures with a recording canvas: paint order, clips and translations, glyph rectangles and tints (widths against `clef_assets.scaled_width`), text anchoring and pixel snapping, lane clips, the playhead marks, the key bed, culling |
 | `DiagnosticsTests` | the offline render of a chord is not silent (system libfluidsynth, the repo's SoundFont), a missing SoundFont is reported, the fault handler's file |
@@ -615,13 +615,25 @@ Deliberate differences from Android:
   ⏮ the follower would still see the paused chord, and the strip stayed near
   it (the core and `PlayheadFollower` give the right chord for that sequence). `SessionTests` hosts the strip,
   plays it chord by chord, then ⏮, and checks the scroll view is back at 0.
-- The views are the system's segmented control (the iOS look): one the
-  voicing can't draw (Fret cards and Tab for a piano) looks like the others,
-  where Android greys its tab, since a segmented control can't grey one
-  segment and still take its tap. Choosing it keeps the view and shows the
-  core's reason in a capsule over the strip for 2.5 s (Android: a Toast);
-  VoiceOver reads the reason as the segment's hint. Tibi to say whether the
-  missing grey matters.
+- The views are the system's segmented control (the iOS look), UIKit's
+  `UISegmentedControl` in a representable (`ChordSheetViewPicker`), since
+  SwiftUI's segmented Picker can't dim one segment. A view the voicing
+  can't draw (Fret cards and Tab for a piano or an ensemble) is a disabled
+  segment, dimmed by the system as Android greys its tab, and never
+  selected. UIKit drops a tap on it, so a tap recognizer that takes only
+  the dimmed segments' touches (beside the control's own tracking) chooses
+  it: the view that shows stays and the core's reason is the app's notice
+  snackbar (Android: a Toast), as for the greyed Voicing button. The
+  control has VoiceOver elements of its own, one per segment, since UIKit's
+  take no hint: a dimmed one is "dimmed" with the reason as its hint, and
+  activating it says the reason too. The header's 32 pt holds the control
+  at its own height. `ChordSheetTabsTests` hosts the pane with
+  `play_with_chord_sheet` and checks the dimmed segments, a tap on one
+  (through the recognizer's handler: a test can't put a finger down), the
+  elements and choosing Staff; `AccessibilityTests` finds the dimmed
+  segments and their hint in the play screen's walk; the catalog's
+  `view_unavailable` shows the notice. A real finger on a dimmed segment
+  is checked on a device.
 - The header is a fixed 32 pt, so its labels follow Dynamic Type up to
   `xLarge` only; the strip's own text ignores the text size (its geometry
   comes from the renderers), as on Android.
@@ -1920,12 +1932,13 @@ renders each entry in a window at iPhone 17 (402×874 pt, @3x) and
 iPad Air 11-inch (820×1180 pt, @2x), and on their sides (874×402,
 1180×820) where the layout differs, and the iPad on its side in Split View
 (about a third, 375×820, and a half, 585×820), light and dark, default and
-Accessibility Extra Large (`accessibility3`) text: 580 PNGs.
+Accessibility Extra Large (`accessibility3`) text: 584 PNGs.
 
 | Screen | Scenes | Windows |
 |---|---|---|
 | `edit` | `scarborough_edit`, `empty_song`, `editor_mid_edit`, `editor_european` | iPhone, iPad, iPad on its side |
 | `play` | the three Scarborough Fair scenes, `play_with_chord_sheet`, `chord_sheet_staff`, `quick_start_edit` (no sheet) | all four |
+| `view_unavailable` | `play_with_chord_sheet` after a tap on the dimmed Fret cards: the piano roll stays, the core's reason as the notice snackbar | iPhone |
 | `keyboard` | `scarborough_edit` in Edit with a grey stand-in for the keyboard (the header collapses on the phone on its side) | iPhone on its side, iPhone |
 | `menu` | `scarborough_edit`; `files_recent` (the recent songs) | iPhone, iPad |
 | `rename` | `scarborough_edit`; `errors` for the refused rename with Save as… | iPhone, iPad |

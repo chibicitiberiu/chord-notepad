@@ -182,6 +182,15 @@ final class AccessibilityTests: XCTestCase {
         expect("play", "player-metronome", AccessibilityLabels.metronome)
         expect("play", "player-speed", AccessibilityLabels.speed)
         expect("play", "player-sheet", AccessibilityLabels.hideSheet)
+        // The chord sheet's views: the piano can't draw Fret cards or Tab, so they are dimmed
+        // segments whose hint is the core's reason.
+        let reason = PreviewCatalog.scene("scarborough_piano_roll").snapshot.chordSheet?.disabledReason
+        XCTAssertNotNil(reason)
+        for label in ["Fret cards", "Tab"] {
+            let segment = byScreen["play"]?.first { $0.label == label }
+            XCTAssertEqual(segment?.traits.contains(.notEnabled), true, "play: \(label) dimmed")
+            XCTAssertEqual(segment?.object.accessibilityHint, reason, "play: \(label)'s hint")
+        }
         expect("edit", "ribbon-insert", AccessibilityLabels.insert)
         expect("edit", "ribbon-find", AccessibilityLabels.find)
         expect("find", "find-close", AccessibilityLabels.close)

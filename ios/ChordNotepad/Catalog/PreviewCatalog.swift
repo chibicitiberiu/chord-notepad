@@ -45,6 +45,14 @@ enum PreviewCatalog {
                       devices: CatalogRenderer.all) { scene, _ in
             PreviewCatalog.mainScreen(scene, MainUiState(mode: .play))
         },
+        // A tap on a dimmed view (Fret cards for the piano): the piano roll stays, the core's reason
+        // is the notice.
+        CatalogScreen("view_unavailable", fixtures: ["play_with_chord_sheet"],
+                      devices: [CatalogRenderer.devices[0]]) { scene, _ in
+            PreviewCatalog.mainScreen(scene, MainUiState(mode: .play),
+                                      snackbar: scene.snapshot.chordSheet?.disabledReason
+                                          .map { Snackbar(text: $0, error: false, id: 1) })
+        },
         // The software keyboard up in Edit: a grey stand-in for it under the screen.
         CatalogScreen("keyboard", fixtures: ["scarborough_edit"],
                       devices: [CatalogRenderer.iphoneLandscape, CatalogRenderer.devices[0]]) { scene, device in
