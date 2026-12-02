@@ -127,6 +127,46 @@ def test_transpose_a_selection_keeps_the_key():
     assert env.status() == "Transposed selection by -1 semitone"
 
 
+def test_undo_of_a_transpose_clears_its_status():
+    """The views' Undo reaches the session as set_text with the old text, so
+    "Transposed ..." would describe an edit that is gone (iOS session 2,
+    issue 15): it goes back to the idle status."""
+    env = Env("C G\nla la")
+    env.session.transpose(2, None)
+    assert env.status() == "Transposed whole song by +2 semitones"
+    env.recorder.clear()
+
+    env.session.set_text("C G\nla la")  # Undo in the view
+
+    assert env.status() == formatting.READY
+
+
+def test_the_views_echo_of_the_edit_keeps_its_status():
+    """A view applying the session's own TextEdited may send the same text
+    back; that is not a new change, so the status stays."""
+    env = Env("C G\nla la")
+    env.session.transpose(2, None)
+    env.recorder.clear()
+
+    env.session.set_text("D A\nla la")
+
+    assert env.recorder.of_type(StatusState) == []
+
+
+def test_typing_after_an_insert_clears_its_status_but_plain_typing_sends_none():
+    env = Env("C G")
+    env.session.insert_chord(3, "Am")
+    assert env.status() == "Inserted chord: Am"
+    env.recorder.clear()
+
+    env.session.set_text("C G Am F")   # the user keeps typing
+    assert env.status() == formatting.READY
+
+    env.recorder.clear()
+    env.session.set_text("C G Am F G")  # no edit status left to clear
+    assert env.recorder.of_type(StatusState) == []
+
+
 def test_transpose_flushes_pending_typing_detection():
     env = Env("C")
     env.session.set_text("C G")  # typed, detection still pending

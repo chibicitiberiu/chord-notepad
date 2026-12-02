@@ -462,6 +462,11 @@ class AppSession:
         # Android's status line holds the playhead's position while idle; it
         # is refreshed only while the status still shows a position.
         self._position_status = False
+        # The status reports what an edit command just did ("Transposed ...",
+        # "Inserted ..."): the user's next change to the text (typing, or the
+        # views' Undo and Redo, which reach set_text) makes it stale, so it
+        # goes back to the idle status then.
+        self._edit_status = False
         # Bars of chords seen in playback pings, by chord start, for the
         # idle position when the strip hasn't rendered (same text revision).
         self._ping_bars: Dict[int, Tuple[int, int]] = {}
@@ -671,6 +676,8 @@ class AppSession:
             return
         pasted_song = not self._text.strip() and "\n" in text.strip()
         self._replace_mirror(text, client_token)
+        if self._edit_status:
+            self._set_idle_status()
         if pasted_song and not self._main.notation_chosen:
             self._main.notation_from_text(text)
         self._arm_detection()
@@ -711,7 +718,7 @@ class AppSession:
         if not self._edits_allowed("insert chord"):
             return
         self._splice(at, at, self._spaced_before(at, chord) + " ")
-        self._set_status(formatting.inserted_chord_status(chord))
+        self._set_edit_status(formatting.inserted_chord_status(chord))
 
     @_command
     def transpose(self, semitones: int, selection: Selection = None,
@@ -743,11 +750,11 @@ class AppSession:
         with self._undo_policy(UndoPolicy.GROUP), self._cursor_kept(cursor):
             moved = self._main.transpose(semitones, region)
         if moved:
-            self._set_status(formatting.transposed_status(semitones, region is not None))
+            self._set_edit_status(formatting.transposed_status(semitones, region is not None))
         else:
             # Nothing in the song's notation (Do selected over C G Am F):
             # the text and the key stay, and the status says why.
-            self._set_status(formatting.nothing_to_transpose_status(
+            self._set_edit_status(formatting.nothing_to_transpose_status(
                 self._main.notation.value, region is not None))
 
     @_command
@@ -780,11 +787,11 @@ class AppSession:
             else:
                 converted = self._main.convert_text_to_european(lines)
         if converted:
-            self._set_status(formatting.converted_status(notation.value))
+            self._set_edit_status(formatting.converted_status(notation.value))
         else:
             # Nothing in the source notation (e.g. Android's Convert on a
             # solfège song with the AB switch on): say so, change nothing.
-            self._set_status(formatting.nothing_to_convert_status(source.value))
+            self._set_edit_status(formatting.nothing_to_convert_status(source.value))
 
     @_command
     def request_insert_directive(self, kind: str, at: int) -> None:
@@ -864,7 +871,7 @@ class AppSession:
         else:
             anchor, cursor = start + selection[0], start + selection[1]
         self._splice(offset, offset, inserted, UndoPolicy.GROUP, cursor=cursor, anchor=anchor)
-        self._set_status(formatting.inserted_status(filled))
+        self._set_edit_status(formatting.inserted_status(filled))
 
     @_command
     def replace_directive_value(self, span: Tuple[int, int], value: str) -> None:
@@ -960,7 +967,7 @@ class AppSession:
             self._set_status(formatting.no_matches_status(str(query)))
             return
         self._apply_text_op(op)
-        self._set_status(formatting.replaced_status(count))
+        self._set_edit_status(formatting.replaced_status(count))
 
     @_command
     def duplicate_lines(self, anchor: int, cursor: int) -> None:
@@ -1106,7 +1113,7 @@ class AppSession:
             self._move_playhead(paused_on)
         text = " ".join(missing)
         self._splice(0, 0, text + "\n", UndoPolicy.GROUP)
-        self._set_status(formatting.inserted_status(text))
+        self._set_edit_status(formatting.inserted_status(text))
 
     # -- Suggest Capo (CapoAdviceState) ------------------------------------------
 
@@ -1189,9 +1196,9 @@ class AppSession:
             recommended = next(row.recommended for row in dialog.rows if row.capo == capo)
             if capo and recommended:
                 label = next(o.label for o in dialog.voicings if o.value == dialog.voicing)
-                self._set_status(formatting.capo_suggested_status(capo, region is not None, label))
+                self._set_edit_status(formatting.capo_suggested_status(capo, region is not None, label))
             else:
-                self._set_status(formatting.inserted_status(f"{{capo: {capo}}}"))
+                self._set_edit_status(formatting.inserted_status(f"{{capo: {capo}}}"))
         self._close_capo_advice()
 
     @_command
@@ -3363,7 +3370,7 @@ class AppSession:
         # The text may have changed while the user was answering.
         at = min(at, len(self._text))
         self._splice(at, at, self._spaced_before(at, text) + " ")
-        self._set_status(formatting.inserted_status(text))
+        self._set_edit_status(formatting.inserted_status(text))
 
     def _spaced_before(self, at: int, text: str) -> str:
         """``text`` with a space in front when the character before ``at``
@@ -4131,7 +4138,14 @@ class AppSession:
 
     def _set_status(self, text: str) -> None:
         self._position_status = False
+        self._edit_status = False
         self._emitter.set_state(StatusState(text))
+
+    def _set_edit_status(self, text: str) -> None:
+        """A status that reports what an edit command did; the user's next
+        change to the text clears it (see ``set_text``)."""
+        self._set_status(text)
+        self._edit_status = True
 
     def _set_idle_status(self) -> None:
         """The status while nothing plays: Android shows the playhead's bar
