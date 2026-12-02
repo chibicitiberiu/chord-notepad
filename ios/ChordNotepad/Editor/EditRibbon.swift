@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The Edit ribbon under the header (Android's `ui/main/EditRibbon.kt`, one
 /// 48 pt row): Undo, Redo, Find (iOS's) | Insert, Transpose, Capo, Identify |
-/// AB/Do, Convert. Drawn as an iOS toolbar: each button a symbol and its
-/// caption in the accent colour (grey when it can't act), AB/Do a segmented
-/// control. When the row is wider than the window it scrolls sideways; a
+/// AB/Do, Convert. Drawn as an iOS toolbar: each button a symbol over its
+/// caption, the symbol in Android's colour for the tool (``IconTints``; Find,
+/// which Android's ribbon hasn't, in the accent), the caption in the accent
+/// colour, both dimmed when it can't act; AB/Do a segmented control. When
+/// the row is wider than the window it scrolls sideways; a
 /// fade and a › chevron show there's more to the right, a fade on the left
 /// once scrolled (`RibbonEdges`).
 ///
@@ -51,15 +53,20 @@ struct EditRibbon: View {
 
     private var row: some View {
         HStack(spacing: 1) {
-            button(AccessibilityLabels.undo, AppSymbols.undo, enabled: canUndo) { perform?(.undo) }
-            button(AccessibilityLabels.redo, AppSymbols.redo, enabled: canRedo) { perform?(.redo) }
+            // Redo takes Undo's colour, as on Android.
+            button(AccessibilityLabels.undo, AppSymbols.undo, tint: IconTints.undo, enabled: canUndo) {
+                perform?(.undo)
+            }
+            button(AccessibilityLabels.redo, AppSymbols.redo, tint: IconTints.undo, enabled: canRedo) {
+                perform?(.redo)
+            }
             // Find (and Replace): Android's ribbon has none; the desktop's is Edit › Find and Replace.
             button("Find", AppSymbols.find, label: AccessibilityLabels.find, id: "ribbon-find") { find?() }
             separator
-            toolButton(AccessibilityLabels.insert, .insert, AppSymbols.insert)
-            toolButton(AccessibilityLabels.transpose, .transpose, AppSymbols.transpose)
-            toolButton(AccessibilityLabels.capo, .capo, AppSymbols.capo)
-            toolButton(AccessibilityLabels.identify, .identify, AppSymbols.identify)
+            toolButton(AccessibilityLabels.insert, .insert, AppSymbols.insert, IconTints.insert)
+            toolButton(AccessibilityLabels.transpose, .transpose, AppSymbols.transpose, IconTints.transpose)
+            toolButton(AccessibilityLabels.capo, .capo, AppSymbols.capo, IconTints.capo)
+            toolButton(AccessibilityLabels.identify, .identify, AppSymbols.identify, IconTints.identify)
             separator
             notationSegments
             convertButton
@@ -135,17 +142,21 @@ struct EditRibbon: View {
         }
     }
 
-    private func toolButton(_ caption: String, _ tool: RibbonTool, _ symbol: String) -> some View {
-        button(caption, symbol, id: "ribbon-\(caption.lowercased())") { self.tool?(tool) }
+    private func toolButton(_ caption: String, _ tool: RibbonTool, _ symbol: String, _ tint: SheetColor)
+        -> some View {
+        button(caption, symbol, tint: tint, id: "ribbon-\(caption.lowercased())") { self.tool?(tool) }
     }
 
-    /// A symbol over its caption, both in the accent colour (the system's
-    /// borderless button), grey while it can't act.
-    private func button(_ caption: String, _ symbol: String, label: String? = nil, enabled: Bool = true,
-                        id: String? = nil, action: @escaping () -> Void) -> some View {
+    /// A symbol over its caption: the symbol in `tint` (Android's), or in the
+    /// accent colour when nil, the caption in the accent colour (the system's
+    /// borderless button). While it can't act the system greys the caption
+    /// and an accent symbol; a tinted symbol is dimmed as on Android.
+    private func button(_ caption: String, _ symbol: String, tint: SheetColor? = nil, label: String? = nil,
+                        enabled: Bool = true, id: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 1) {
-                AppIcon(symbol, tint: nil, size: 18)
+                AppIcon(symbol, tint: tint?.swiftUI, size: 18)
+                    .opacity(tint != nil && !enabled ? AppColors.disabledAlpha : 1)
                     .frame(height: 24)
                 Text(caption)
                     .font(.caption2)
@@ -168,6 +179,7 @@ struct EditRibbon: View {
         } label: {
             VStack(spacing: 1) {
                 ConvertIcon()
+                    .opacity(readOnly ? AppColors.disabledAlpha : 1)
                     .frame(height: 24)
                 Text(AccessibilityLabels.convert)
                     .font(.caption2)
@@ -221,22 +233,26 @@ private struct OptionalIdentifier: ViewModifier {
     }
 }
 
-/// Convert's icon: a C with ↘ at the top left, ↖ Do at the bottom right
-/// (Android's `ConvertIcon`), in the button's colour.
+/// Convert's icon: a blue C with ↘ at the top left, an orange ↖ Do at the
+/// bottom right (Android's `ConvertIcon` and its colours).
 private struct ConvertIcon: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Text("C")
                 .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(IconTints.convertBlue.swiftUI)
                 .offset(x: 2, y: -2)
             Image(systemName: "arrow.down.right")
                 .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(IconTints.convertBlue.swiftUI)
                 .offset(x: 13, y: 1)
             Image(systemName: "arrow.up.left")
                 .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(IconTints.convertOrange.swiftUI)
                 .offset(x: 2, y: 13)
             Text("Do")
                 .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(IconTints.convertOrange.swiftUI)
                 .offset(x: 12, y: 10)
         }
         .frame(width: 28, height: 24, alignment: .topLeading)

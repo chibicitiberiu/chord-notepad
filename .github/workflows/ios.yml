@@ -47,6 +47,8 @@ on:
       # The buttons' VoiceOver labels are Android's strings and the Qt find bar's tooltips.
       - 'android/app/src/main/res/values/strings*.xml'
       - 'desktop/chordnotepad_desktop/qml/app/FindBar.qml'
+      # The ribbon's and the menu's icon colours are Android's IconTints.
+      - 'android/app/src/main/kotlin/com/tibich/chordnotepad/ui/icons/MdiIcon.kt'
       - '.github/workflows/ios.yml'
       - '.github/actions/ios-app-setup/**'
       # The release lanes' keychain script.

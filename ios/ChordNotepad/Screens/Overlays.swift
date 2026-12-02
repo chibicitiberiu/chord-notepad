@@ -4,9 +4,9 @@ import SwiftUI
 /// The ☰ menu: a panel from the leading edge over a dimmed screen (Android's
 /// drawer, without its edge swipe), drawn as an iPad's sidebar: the app's
 /// name, then Android's entries (``AppMenu``) in inset grouped sections with
-/// their symbols in the accent colour. It scrolls, and an entry's name wraps
-/// at the largest text sizes. An entry the app can't do (none now) is greyed
-/// with "Coming soon".
+/// their symbols in Android's colours (Diagnostics, which Android hasn't, in
+/// the accent). It scrolls, and an entry's name wraps at the largest text
+/// sizes. An entry the app can't do (none now) is greyed with "Coming soon".
 struct AppMenuPanel: View {
     let recent: [DocumentRef]
     let colors: AppColors
@@ -91,7 +91,7 @@ struct AppMenuPanel: View {
                 }
             } icon: {
                 Image(systemName: entry.icon)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(entry.tint.map { AnyShapeStyle($0.swiftUI) } ?? AnyShapeStyle(.tint))
             }
             .opacity(entry.enabled ? 1 : 0.45)
         }

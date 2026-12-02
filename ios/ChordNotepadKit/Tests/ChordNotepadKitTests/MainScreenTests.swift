@@ -526,6 +526,60 @@ final class MainScreenTests: XCTestCase {
         XCTAssertEqual(enabled, labels.filter { $0 != "—" })
     }
 
+    /// The Edit ribbon's and the menu's icon colours are Android's, value for
+    /// value: `IconTints` and Convert's two in ui/icons/MdiIcon.kt, each
+    /// entry's as Android's ribbon and drawer pick them. Diagnostics, which
+    /// Android hasn't, keeps the accent.
+    func testTheRibbonsAndTheMenusIconsHaveAndroidsTints() throws {
+        let file = TestPython.repo.appendingPathComponent(
+            "android/app/src/main/kotlin/com/tibich/chordnotepad/ui/icons/MdiIcon.kt")
+        let kotlin = try String(contentsOf: file, encoding: .utf8)
+        let pattern = try NSRegularExpression(pattern: #"val (\w+) = Color\(0x([0-9A-Fa-f]{8})\)"#)
+        var android: [String: SheetColor] = [:]
+        for match in pattern.matches(in: kotlin, range: NSRange(kotlin.startIndex..., in: kotlin)) {
+            guard let name = Range(match.range(at: 1), in: kotlin), let hex = Range(match.range(at: 2), in: kotlin),
+                  let argb = UInt32(kotlin[hex], radix: 16) else { continue }
+            android[String(kotlin[name])] = SheetColor(argb: argb)
+        }
+        XCTAssertGreaterThan(android.count, 20, "Android's tints weren't read")
+
+        // Undo and Redo both take Android's Undo.
+        let ribbon: [(String, SheetColor)] = [
+            ("Undo", IconTints.undo), ("Insert", IconTints.insert), ("Transpose", IconTints.transpose),
+            ("Capo", IconTints.capo), ("Identify", IconTints.identify),
+            ("ConvertBlue", IconTints.convertBlue), ("ConvertOrange", IconTints.convertOrange),
+        ]
+        for (name, tint) in ribbon {
+            XCTAssertEqual(tint, android[name], name)
+        }
+
+        let recent = [DocumentRef(displayName: "a.txt", id: "a", location: "On My iPhone")]
+        var menu: [String: SheetColor?] = [:]
+        for section in AppMenu.sections(recent: recent) {
+            switch section {
+            case .entries(let entries), .recent(let entries):
+                for entry in entries { menu[entry.label] = entry.tint }
+            case .separator:
+                break
+            }
+        }
+        let drawer: [String: String?] = [
+            "New song": "NewSong", "Open…": "Open", "a.txt": "Recent", "Save as…": "Save",
+            "Export MIDI…": "Export", "Export audio…": "Export", "Export PDF…": "Export", "Settings": "Settings",
+            "Examples": "Examples", "User guide": "Guide", "Quick start": "QuickStart", "About": "About",
+            "Diagnostics": nil,
+        ]
+        XCTAssertEqual(Set(menu.keys), Set(drawer.keys))
+        for (label, name) in drawer {
+            let tint = try XCTUnwrap(menu[label], label)
+            if let name {
+                XCTAssertEqual(tint, try XCTUnwrap(android[name], "Android has no \(name)"), label)
+            } else {
+                XCTAssertNil(tint, "\(label) keeps the accent")
+            }
+        }
+    }
+
     // -- the player's state ------------------------------------------------------------------------
 
     func testThePlayerShowsTheSessionsStates() throws {

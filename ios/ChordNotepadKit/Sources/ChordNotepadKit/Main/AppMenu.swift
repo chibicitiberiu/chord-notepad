@@ -32,7 +32,8 @@ extension DocumentRef: Hashable {
     }
 }
 
-/// Android's per-entry icon tints (`IconTints`), as RGB.
+/// Android's per-entry icon tints (`IconTints`), as RGB. Save as is
+/// Android's `IconTints.Save`, the same blue as Open.
 public enum MenuTint: UInt32, Sendable {
     case newSong = 0x2E7D32
     case open = 0x1E88E5
@@ -53,11 +54,13 @@ public struct MenuEntry: Sendable, Hashable {
     public var label: String
     /// The icon: an SF Symbol's name (`AppSymbols`).
     public var icon: String
-    public var tint: SheetColor
+    /// The icon's colour: Android's tint for the entry, or nil for the
+    /// accent (Diagnostics, which Android's drawer hasn't).
+    public var tint: SheetColor?
     /// False: listed but not built on iOS yet.
     public var enabled: Bool
 
-    public init(_ action: MenuAction, _ label: String, icon: String, tint: SheetColor, enabled: Bool) {
+    public init(_ action: MenuAction, _ label: String, icon: String, tint: SheetColor?, enabled: Bool) {
         self.action = action
         self.label = label
         self.icon = icon
@@ -86,7 +89,6 @@ public enum AppMenu {
         func entry(_ action: MenuAction, _ key: String, _ label: String, _ icon: String, _ tint: MenuTint) -> MenuEntry {
             MenuEntry(action, label, icon: icon, tint: tint.color, enabled: available.contains(key))
         }
-        let diagnosticsTint = SheetColor(argb: 0xFF54_6E7A)
         return [
             .entries([
                 entry(.newSong, "new", "New song", AppSymbols.newSong, .newSong),
@@ -110,7 +112,7 @@ public enum AppMenu {
                 entry(.userGuide, "userGuide", "User guide", AppSymbols.guide, .guide),
                 entry(.quickStart, "quickStart", "Quick start", AppSymbols.quickStart, .quickStart),
                 entry(.about, "about", "About", AppSymbols.about, .about),
-                MenuEntry(.diagnostics, "Diagnostics", icon: AppSymbols.diagnostics, tint: diagnosticsTint, enabled: true),
+                MenuEntry(.diagnostics, "Diagnostics", icon: AppSymbols.diagnostics, tint: nil, enabled: true),
             ]),
         ]
     }

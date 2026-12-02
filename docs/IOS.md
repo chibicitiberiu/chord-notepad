@@ -225,7 +225,7 @@ What the tests cover:
 | `ChordSheetLoaderTests` | Android's `ChordSheetControllerTest`: one fetch per distinct request after the settle time, no song, a newer version, the loading flag, stale replies dropped |
 | `SheetPainterTests` | the painter on the Android fixtures with a recording canvas: paint order, clips and translations, glyph rectangles and tints (widths against `clef_assets.scaled_width`), text anchoring and pixel snapping, lane clips, the playhead marks, the key bed, culling |
 | `DiagnosticsTests` | the offline render of a chord is not silent (system libfluidsynth, the repo's SoundFont), a missing SoundFont is reported, the fault handler's file |
-| `MainScreenTests` | Android's `ModeControllerTest`, `ScreenLayoutTest`, `PlaybackUiTest`, `RenameFlowTest` and `MenuModelsTest`, case for case; the chord sheet pane's height upright and on its side, the speed badge, the snackbars, the menu's entries, the rename dialog's state, the player's state from a snapshot |
+| `MainScreenTests` | Android's `ModeControllerTest`, `ScreenLayoutTest`, `PlaybackUiTest`, `RenameFlowTest` and `MenuModelsTest`, case for case; the chord sheet pane's height upright and on its side, the speed badge, the snackbars, the menu's entries, the ribbon's and the menu's icon tints against Android's `MdiIcon.kt`, the rename dialog's state, the player's state from a snapshot |
 | `PlaybackAudioPolicyTests` | Android's `PlaybackAudioPolicyTest` case for case (focus at play, kept through a pause, asked again after a loss, a denial pauses; the noisy receiver as the route-change filter) and `AppLifecycleHooks`' case; iOS's interruptions (the output released and reopened, no resume, the suspended note ignored, one in the background, one that never ends), route changes, the media services reset, the scene phases, a late focus answer, AVFoundation's userInfo values |
 | `AccessibilityLabelsTests` | every icon button's VoiceOver label against Android's string resource (`res/values/strings*.xml`), the find bar's against the Qt desktop's tooltips |
 | `MultitaskingTests` | the layouts at an iPad's Split View, Slide Over and Stage Manager window sizes (Android's sw600dp line, the Settings panes, the identifier's dialog, the sheet's pane), the keyboard over a window that isn't the whole screen |
@@ -839,6 +839,13 @@ The third slice: the app's frame, a port of Android's `ui/main/`
     views. The ribbon is a toolbar of symbols with captions; the player's
     buttons are symbols, one that is on filled and tinted, ▶/⏸ a filled
     accent circle.
+  - The Edit ribbon's and the ☰ menu's symbols keep Android's colour for
+    each tool and entry (the kit's `IconTints` and `MenuTint`; Convert's
+    blue C and orange Do): Tibi disliked the all-blue toolbar (2026-12-03).
+    Find and Diagnostics, which Android hasn't, and the ribbon's captions
+    stay in the accent; a coloured symbol that can't act is dimmed to
+    `AppColors.disabledAlpha`. The rest of the chrome, Insert's and
+    Playback settings' rows included, keeps the colours above.
   - The player's and the ribbon's sheets, the tools and the Insert dialogs
     are iOS sheets with a navigation bar and inset grouped lists ("The
     player's sheets and the ribbon's tools"); Settings, About and the

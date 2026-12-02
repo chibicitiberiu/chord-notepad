@@ -310,12 +310,18 @@ public let insertEntries: [InsertEntry] = [
     InsertEntry(kind: .loop, icon: AppSymbols.loop, label: "Loop", code: "{loop}"),
 ]
 
-/// Android's per-function icon tints (`IconTints`), as RGBA.
+/// Android's per-function icon tints (`IconTints`), as RGBA: the Edit
+/// ribbon's icons and Insert's directives.
 public enum IconTints {
+    /// Undo and Redo.
     public static let undo = SheetColor(argb: 0xFF5C_6BC0)
     public static let insert = SheetColor(argb: 0xFF2E_7D32)
     public static let transpose = SheetColor(argb: 0xFF8E_24AA)
     public static let identify = SheetColor(argb: 0xFF00_897B)
+    /// Convert's icon: the C and its ↘ (Android's `ConvertBlue`)...
+    public static let convertBlue = SheetColor(argb: 0xFF1E_88E5)
+    /// ... and the ↖ and Do (`ConvertOrange`).
+    public static let convertOrange = SheetColor(argb: 0xFFFB_8C00)
     public static let tempo = SheetColor(argb: 0xFFE5_3935)
     public static let time = SheetColor(argb: 0xFFEF_6C00)
     public static let key = SheetColor(argb: 0xFF00_897B)
