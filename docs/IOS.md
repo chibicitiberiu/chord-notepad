@@ -2570,6 +2570,10 @@ gives each issue an expected result. Exit status 0 is ready. By hand:
   6. Settings › General: each font family and a typed size, in the editor.
   7. Play on a phone on its side with the chord sheet: drag the handle,
      relaunch, the column keeps its width.
+  8. The chord sheet with the Piano voicing (and Choir): Fret cards and Tab
+     are dimmed; tap each with a finger (the view stays, the notice says to
+     pick a fretted voicing); Guitar makes both choosable. With VoiceOver a
+     dimmed one is read as dimmed with the reason as its hint.
 
   Standing items for audio, multitasking and accessibility:
   1. Play a long song, then: a call to her iPhone (decline it), an alarm or
