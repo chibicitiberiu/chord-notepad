@@ -1,0 +1,45 @@
+# App Store listing (en-US), iOS and iPadOS. Paste each section into App Store
+# Connect: Name and Subtitle under App Information; Promotional Text,
+# Description, Keywords, Support URL and Copyright on the version page.
+# Limits: name 30, subtitle 30, promotional text 170, description 4000,
+# keywords 100 bytes (comma-separated, no spaces; words already in the name or
+# subtitle are indexed anyway, so they're left out). Plain text: no HTML.
+
+## Name
+Chord Notepad
+
+## Subtitle
+Write lyrics, hear the chords
+
+## Promotional text
+Type chords above your lyrics and hear them played: piano voicings that flow, real guitar fingerings, choirs and strings. Free, with no account and no ads.
+
+## Keywords
+guitar,piano,ukulele,songwriting,transpose,capo,chart,sheet,tab,midi,solfege,choir,metronome,strings
+
+## Support URL
+https://tibich.com/projects/chord-notepad/
+
+## Copyright
+2026 Tiberiu Alexandru Chibici
+
+## Description
+Chord Notepad is a text editor for musicians. Type chord symbols above your lyrics; the app recognises them, highlights them and plays them back, voiced the way a pianist or guitarist would play them.
+
+WRITING (EDIT MODE)
+• American (C, Am, Bb7), European (Do, Re, Mi) and Roman numeral (I, IV, V7) notation, from triads to slash chords and altered jazz chords
+• Directives for tempo, time signature, key, capo, sections and repeats, such as {bpm: 90}, {time: 3/4}, {key: G} and {loop: verse 2}
+• Transpose a song or a selection, convert between American and European notation, identify a chord from its notes, and get a capo suggestion for guitar
+• Find and replace, and keyboard shortcuts on iPad
+
+PLAYING (PLAY MODE)
+• Tap a chord to hear it, or play the song from the playhead while each chord lights up as it sounds
+• Piano voicings that move smoothly from chord to chord, playable guitar fingerings in several tunings, and ensemble voicings for choir or strings; edit them or create your own
+• 128 General MIDI instruments, a metronome, and playback speed from 25% to 400%
+• A chord sheet shows the voiced chords as a piano roll, a staff, chord boxes or tab
+
+FILES AND PRIVACY
+• Songs are plain text files, opened and saved with the Files app: on your iPhone or iPad, in iCloud Drive or another provider. Export a song as MIDI, as a WAV audio file, or as a PDF to print or share
+• No account, no ads and no tracking; your songs stay on your device or in your own cloud storage
+
+Chord Notepad is free, with every feature included, and it's free software under the GNU AGPL-3.0. If you find it useful, an optional one-time purchase inside the app supports its development. The source code, and free builds for Android, Windows, macOS and Linux, are at https://github.com/chibicitiberiu/chord-notepad
