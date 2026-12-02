@@ -429,8 +429,10 @@ def _scope(has_selection: bool) -> str:
 
 
 def transposed_status(semitones: int, has_selection: bool) -> str:
-    """The status after Transpose, e.g. ``Transposed whole song by +2 semitones``."""
-    return f"Transposed {_scope(has_selection)} by {semitones:+d} semitones"
+    """The status after Transpose, e.g. ``Transposed whole song by +2 semitones``
+    (``+1 semitone`` for one)."""
+    unit = "semitone" if abs(semitones) == 1 else "semitones"
+    return f"Transposed {_scope(has_selection)} by {semitones:+d} {unit}"
 
 
 def nothing_to_transpose_status(notation: str, has_selection: bool) -> str:

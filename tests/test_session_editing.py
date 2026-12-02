@@ -124,7 +124,7 @@ def test_transpose_a_selection_keeps_the_key():
     edit = env.recorder.last(TextEdited)
     assert (edit.replacement, edit.undo) == ("C G\nB F#", UndoPolicy.GROUP)
     assert env.main.key == "C"
-    assert env.status() == "Transposed selection by -1 semitones"
+    assert env.status() == "Transposed selection by -1 semitone"
 
 
 def test_transpose_flushes_pending_typing_detection():
@@ -145,7 +145,7 @@ def test_transpose_by_zero_does_nothing():
 def test_an_empty_selection_means_the_whole_song():
     env = Env("C G")
     env.session.transpose(1, (2, 2))
-    assert env.status() == "Transposed whole song by +1 semitones"
+    assert env.status() == "Transposed whole song by +1 semitone"
 
 
 def test_transpose_with_nothing_in_the_songs_notation_changes_nothing_and_says_so():

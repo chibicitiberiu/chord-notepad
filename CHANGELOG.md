@@ -16,4 +16,5 @@ moved to CHANGELOG_HISTORY.md and this file is reset.
 - Android: in Suggest Capo, a long chord list that wraps keeps its "…" with the last chord instead of leaving it alone on the next line.
 - Linux (snap): the app starts when your session sets `XDG_CONFIG_HOME` (or `XDG_DATA_HOME`) to `~/.config`. The snap can't write there, so it showed "Chord Notepad couldn't start" every time; it now keeps its settings in its own folder under `~/snap/chord-notepad`, as it does for everyone else.
 - If the settings folder can't be created or written to (no permission, a full or read-only disk), the app starts anyway and tells you where your settings can't be saved. It used to refuse to start, or, when the folder existed, start without saying that nothing would be kept. A data folder that can't be written to (the log file, recovery copies) gets the same notice.
+- Transpose by one step says "+1 semitone" in the status, not "+1 semitones".
 - The app talks to FluidSynth through its own small binding instead of the pyFluidSynth package; nothing changes in how it sounds.
