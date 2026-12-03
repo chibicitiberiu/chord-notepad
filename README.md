@@ -4,6 +4,8 @@ A text editor for chord notation. Write chord symbols above your lyrics and Chor
 
 **[Watch the demo](https://youtu.be/1Pf2bl4FVAc)** · **[Read how it was built](https://tibich.com/blog/chord-notepad-release/)**
 
+Get it on [Google Play](https://play.google.com/store/apps/details?id=com.tibich.chordnotepad) (Android), the [Snap Store](https://snapcraft.io/chord-notepad) (Linux) or the [Microsoft Store](https://apps.microsoft.com/detail/9nb07qdfwjf4) (Windows), or download it for any platform from the [releases page](https://github.com/chibicitiberiu/chord-notepad/releases).
+
 <p>
   <img src="docs/images/readme-edit.png" width="49%" alt="Edit mode in the light theme: Scarborough Fair with the Directives sidebar and the piano roll">
   <img src="docs/images/readme-play-dark.png" width="49%" alt="Play mode in the dark theme: Amazing Grace playing, with guitar fret cards under the text">
@@ -86,7 +88,8 @@ It is also available from app stores:
 - **Windows**: [Microsoft Store](https://apps.microsoft.com/detail/9nb07qdfwjf4).
   This is a paid supporter edition: the same app as the free download, with
   automatic updates. Buying it is a way to support development.
-- **Android**: Google Play (coming soon). Free, with every feature; an
+- **Android**: [Google Play](https://play.google.com/store/apps/details?id=com.tibich.chordnotepad).
+  Free, with every feature; an
   optional one-time purchase inside the app supports development. The
   Android APK on the GitHub releases page has no purchase and no Google
   libraries.

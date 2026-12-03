@@ -263,6 +263,8 @@ Getting Chord Notepad
    * **Microsoft Store** (Windows): https://apps.microsoft.com/detail/9nb07qdfwjf4.
      This is a paid supporter edition. It is the same app as the free download and
      updates automatically. Buying it helps support development.
+   * **Google Play** (Android phones and tablets):
+     https://play.google.com/store/apps/details?id=com.tibich.chordnotepad
 
 .. only:: android
 
@@ -272,8 +274,9 @@ Getting Chord Notepad
 
    .. only:: not ios
 
-      Every feature is free, wherever you got the app. The version from Google
-      Play offers an optional one-time purchase that supports development: from
+      Every feature is free, wherever you got the app. The version from
+      `Google Play <https://play.google.com/store/apps/details?id=com.tibich.chordnotepad>`_
+      offers an optional one-time purchase that supports development: from
       a week after you install it, the app asks about it at most once a day, when
       you open the app itself (never when you open a song from another app). Tap
       **Not now** to carry on. After you buy it, the app stops asking and

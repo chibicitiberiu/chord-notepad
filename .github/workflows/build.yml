@@ -1524,6 +1524,7 @@ jobs:
             {
               echo ""
               echo "### Android"
+              echo "- **Google Play**: https://play.google.com/store/apps/details?id=com.tibich.chordnotepad"
               if [[ "$APK_SIGNED" == "true" ]]; then
                 echo "- **Android**: \`ChordNotepad-android.apk\` (Android 7.0 or newer, 64-bit ARM or x86_64)."
                 echo "  Signing certificate SHA-256: \`$CERT\`"
