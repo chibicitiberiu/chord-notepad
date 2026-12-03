@@ -698,8 +698,11 @@ pending at the time of writing). Things to know first:
   with at least 12 testers opted in for 14 days in a row before they can apply
   for production access. Organization accounts skip this.
 - **Testing purchases**: add your Google account (and any helpers) as
-  **license testers** (Play Console > Settings > License testing). Their
-  purchases use test cards and are never charged. Use the **internal
+  **license testers**. It's an account setting, not an app one: on the
+  Play Console home page, **Manage account > Play apps settings** (collapsed,
+  open it) **> License testing**, then tick an email list (lists are made
+  under **Tester groups** on the same page; "Me only" holds Tibi's account).
+  Their purchases use test cards and are never charged. Use the **internal
   testing** track for your own installs (no review wait) and the closed track
   for the 12-tester run. The app is free, so testers need no promo codes.
 
@@ -737,9 +740,15 @@ Setup, roughly in order:
 5. Internal testing release with the CI AAB. Play only lets you create
    in-app products once an AAB with the BILLING permission is uploaded, so
    do this before step 6.
-6. Monetize > Products > One-time products: create `supporter` ("Chord
-   Notepad supporter"), €4.99, activate it. Play converts the price for other
-   countries; check the converted prices.
+6. Monetize with Play > Products > One-time products > Create one-time
+   product: ID `supporter` (the app's `SUPPORTER_PRODUCT_ID`; it can't be
+   changed later), name "Chord Notepad supporter", a description that doesn't
+   call it a donation. Next: one purchase option `buy`, type Buy, no multiple
+   quantities; Set prices > Bulk edit pricing, all regions, 4.99 EUR (Play
+   converts once per region; check the converted prices). Then Activate.
+   Until the product is active the app hides the support card and the prompt,
+   so a release without it just shows no offer. Created 2026-12-04, after the
+   production release.
 7. Install from Play on your phone as a license tester and check: audio, file
    open/save, Open with on a `.txt`, the About screen's version and commit,
    and the purchase:
