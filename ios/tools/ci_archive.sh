@@ -73,7 +73,13 @@ case "$MODE" in
         set -o pipefail
         xcodebuild "${args[@]}" | tee "$log" | grep -E 'error:|Upload|EXPORT|\*\* ' || true
         grep -q '\*\* EXPORT SUCCEEDED \*\*' "$log" || { tail -n 80 "$log"; exit 1; }
-        ls -la "$out"
+        if [ "$lane" = testflight ]; then
+            # destination=upload sends the IPA to App Store Connect and
+            # writes nothing to the export directory.
+            grep -q 'Upload succeeded' "$log" || { tail -n 80 "$log"; exit 1; }
+        else
+            ls -la "$out"
+        fi
         ;;
     dsyms)
         out=${3:?output directory}
