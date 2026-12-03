@@ -101,6 +101,8 @@ it's done (git history keeps it); release mechanics live in `docs/RELEASE.md`.
     - fallback if a FluidSynth copyright holder objects: Apple's AVAudioUnitSampler (system library, loads the same SF2) or TinySoundFont (MIT);
     - App Store Connect: AGPL notice and source URL in the listing, no custom EULA.
 - Notarized macOS DMG: build.yml signs with a Developer ID, notarizes and checks it once the `release` environment has the Developer ID and API key secrets (docs/RELEASE.md, "Notarizing the macOS app"); until then it builds ad hoc as before. After enrollment: the secrets, the next nightly's two macOS legs, then the "Open Anyway" texts swapped for the ones in docs/RELEASE.md with the first notarized release.
+- iOS CI on Xcode 27 before April 2027: the first TestFlight upload (run 46992353558, built with Xcode 26.5) warned that from April 2027 App Store Connect takes only apps built with the iOS 27 SDK. Bump `ios/.xcode-version` and the runner image, and keep the deployment target.
+- iOS crash symbols for the bundled frameworks: the same upload warned "Upload Symbols Failed" for FluidSynth.framework, Python.framework and every lib-dynload framework (`_ctypes`, `_hashlib`, ...), since the archive has dSYMs only for the app. Crashes inside them would show unsymbolicated in TestFlight and Xcode Organizer. Make dSYMs with `dsymutil` when `packaging/ios/build_fluidsynth.sh` builds FluidSynth (CPython's prebuilt frameworks would need their own, or stay without).
 - Mac App Store listing of the Qt app, later: sandbox, the Qt LGPL question, and whether to do Universal Purchase.
 - One `chordnotepad.` package namespace, only if a top-level name collides or the core should be installable.
 
