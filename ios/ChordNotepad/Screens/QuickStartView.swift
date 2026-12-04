@@ -163,24 +163,38 @@ struct QuickStartScreen: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
+    /// Matched: the buttons keep their whole (equal) width and the counter
+    /// takes the space between them (`buttons` only picks this row when it
+    /// fits). Otherwise: each button its own width with spacers between.
+    @ViewBuilder
     private func buttonRow(_ pager: QuickStartPager, matched: Bool) -> some View {
         let forward = pager.isLast ? QuickStartTexts.done : QuickStartTexts.next
-        return HStack(spacing: 8) {
-            Button { go(pager.previous().current) } label: { buttonLabel(QuickStartTexts.previous, matched: matched) }
-                .buttonStyle(.bordered)
-                .disabled(pager.isFirst)
-                .accessibilityLabel(QuickStartTexts.previous)
-                .accessibilityIdentifier("quick-start-previous")
-            Text(QuickStartTexts.pageOf(pager.current + 1, pager.pageCount))
-                .font(.subheadline)
-                .foregroundColor(colors.secondaryLabel)
-                .lineLimit(1)
-                .fixedSize()
-                .frame(maxWidth: .infinity)
-            Button { pager.isLast ? close() : go(pager.next().current) } label: { buttonLabel(forward, matched: matched) }
-                .buttonStyle(.borderedProminent)
-                .accessibilityLabel(forward)
-                .accessibilityIdentifier(pager.isLast ? "quick-start-done" : "quick-start-next")
+        let previous = Button { go(pager.previous().current) } label: { buttonLabel(QuickStartTexts.previous, matched: matched) }
+            .buttonStyle(.bordered)
+            .disabled(pager.isFirst)
+            .accessibilityLabel(QuickStartTexts.previous)
+            .accessibilityIdentifier("quick-start-previous")
+        let next = Button { pager.isLast ? close() : go(pager.next().current) } label: { buttonLabel(forward, matched: matched) }
+            .buttonStyle(.borderedProminent)
+            .accessibilityLabel(forward)
+            .accessibilityIdentifier(pager.isLast ? "quick-start-done" : "quick-start-next")
+        let counter = Text(QuickStartTexts.pageOf(pager.current + 1, pager.pageCount))
+            .font(.subheadline)
+            .foregroundColor(colors.secondaryLabel)
+        if matched {
+            HStack(spacing: 8) {
+                previous.fixedSize()
+                counter.fixedSize().frame(maxWidth: .infinity)
+                next.fixedSize()
+            }
+        } else {
+            HStack {
+                previous
+                Spacer(minLength: 8)
+                counter
+                Spacer(minLength: 8)
+                next
+            }
         }
     }
 
@@ -196,9 +210,8 @@ struct QuickStartScreen: View {
                 Text(QuickStartTexts.done).hidden()
                 Text(text)
             }
-            .lineLimit(1)
         } else {
-            Text(text).lineLimit(1)
+            Text(text)
         }
     }
 }
