@@ -147,28 +147,58 @@ struct QuickStartScreen: View {
             .accessibilityIdentifier("quick-start-show")
     }
 
-    /// Previous, "1 of 7", Next (Done on the last page): the system's buttons.
+    /// Previous, "1 of 7", Next (Done on the last page): the system's buttons,
+    /// both as wide as the widest of their labels, so the two sides match and
+    /// the counter sits in the middle. When that row doesn't fit (the largest
+    /// text sizes on a narrow phone), each button takes its own width.
     private func buttons(_ pager: QuickStartPager) -> some View {
-        HStack {
-            Button(QuickStartTexts.previous) { go(pager.previous().current) }
-                .buttonStyle(.bordered)
-                .disabled(pager.isFirst)
-                .accessibilityIdentifier("quick-start-previous")
-            Spacer(minLength: 8)
-            Text(QuickStartTexts.pageOf(pager.current + 1, pager.pageCount))
-                .font(.subheadline)
-                .foregroundColor(colors.secondaryLabel)
-            Spacer(minLength: 8)
-            Button(pager.isLast ? QuickStartTexts.done : QuickStartTexts.next) {
-                pager.isLast ? close() : go(pager.next().current)
-            }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier(pager.isLast ? "quick-start-done" : "quick-start-next")
+        ViewThatFits(in: .horizontal) {
+            buttonRow(pager, matched: true)
+            buttonRow(pager, matched: false)
         }
         .controlSize(.large)
         .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 12)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    private func buttonRow(_ pager: QuickStartPager, matched: Bool) -> some View {
+        let forward = pager.isLast ? QuickStartTexts.done : QuickStartTexts.next
+        return HStack(spacing: 8) {
+            Button { go(pager.previous().current) } label: { buttonLabel(QuickStartTexts.previous, matched: matched) }
+                .buttonStyle(.bordered)
+                .disabled(pager.isFirst)
+                .accessibilityLabel(QuickStartTexts.previous)
+                .accessibilityIdentifier("quick-start-previous")
+            Text(QuickStartTexts.pageOf(pager.current + 1, pager.pageCount))
+                .font(.subheadline)
+                .foregroundColor(colors.secondaryLabel)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+            Button { pager.isLast ? close() : go(pager.next().current) } label: { buttonLabel(forward, matched: matched) }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel(forward)
+                .accessibilityIdentifier(pager.isLast ? "quick-start-done" : "quick-start-next")
+        }
+    }
+
+    /// A button's text. Matched, it is as wide as the widest of Previous, Next
+    /// and Done (laid out but not drawn), so both buttons have the same width
+    /// and it doesn't change on the last page.
+    @ViewBuilder
+    private func buttonLabel(_ text: String, matched: Bool) -> some View {
+        if matched {
+            ZStack {
+                Text(QuickStartTexts.previous).hidden()
+                Text(QuickStartTexts.next).hidden()
+                Text(QuickStartTexts.done).hidden()
+                Text(text)
+            }
+            .lineLimit(1)
+        } else {
+            Text(text).lineLimit(1)
+        }
     }
 }
