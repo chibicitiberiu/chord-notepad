@@ -876,6 +876,10 @@ The third slice: the app's frame, a port of Android's `ui/main/`
   session's `StatusState`). The voicing button is greyed while a song plays
   and a tap says why (`locked_reason`). The pill, Voicing, Instrument and
   Speed open their sheets ("The player's sheets and the ribbon's tools").
+  The player's background runs under the home indicator and out to the
+  screen's sides, its buttons inside the safe area: on a Face ID iPhone on
+  its side the bar stopped about 60 pt short of each end, gutters in the
+  screen's colour.
 - **Rename** (tap the title): the name without its extension, "Saved as
   “name.txt”" or why the name can't be used under it; a name the session
   refuses stays in the dialog with the reason, a storage that can't rename

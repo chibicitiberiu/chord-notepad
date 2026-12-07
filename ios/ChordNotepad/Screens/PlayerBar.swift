@@ -52,7 +52,10 @@ struct PlayerBar: View {
             .padding(.bottom, 3)
         }
         .frame(height: MainMetrics.playerHeight)
-        .background(colors.bar.ignoresSafeArea(edges: .bottom))
+        // Under the home indicator, and to the screen's sides on a phone on its
+        // side (the buttons stay inside the safe area): the bar's colour isn't
+        // the screen's, so it showed gutters there.
+        .background(colors.bar.ignoresSafeArea(edges: [.bottom, .horizontal]))
         // A fixed 110 pt bar: its text follows the text size up to a point.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
