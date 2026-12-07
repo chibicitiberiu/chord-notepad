@@ -190,6 +190,22 @@ final class MainScreenTests: XCTestCase {
         XCTAssertFalse(collapseHeader(mode: .play, keyboardVisible: true, textRoom: 50))
     }
 
+    func testTheFindBarTakesTheTextsRoomAndLiftsTheUndoChip() {
+        let bar = FindBar.showing(EditorModel(), query: "Am", replacement: "Em").height
+        XCTAssertEqual(bar, 1 + 8 + 44 + 48, "both rows")
+        // A phone on its side with 300 pt above the keyboard (a hardware keyboard's bar): the
+        // text has room under the one-line header until the find bar takes its share.
+        let header = ScreenLayout.of(width: 874, height: 381, mode: .edit, sheetVisible: false).headerHeight(mode: .edit)
+        XCTAssertFalse(collapseHeader(mode: .edit, keyboardVisible: true,
+                                      textRoom: textRoom(visibleHeight: 300, header: header, findBar: 0)))
+        XCTAssertTrue(collapseHeader(mode: .edit, keyboardVisible: true,
+                                     textRoom: textRoom(visibleHeight: 300, header: header, findBar: bar)))
+        // Undo and redo float 8 pt above the keyboard, or above the find bar.
+        XCTAssertEqual(undoChipLift(findBar: 0), 8)
+        XCTAssertEqual(undoChipLift(findBar: bar), 8 + bar)
+        XCTAssertEqual(undoChipLift(findBar: FindBar().height), 8, "closed")
+    }
+
     func testTheSideColumnStaysWithin30To70Percent() {
         XCTAssertEqual(clampSideFraction(.nan), 0.5)
         XCTAssertEqual(clampSideFraction(0.1), 0.3)

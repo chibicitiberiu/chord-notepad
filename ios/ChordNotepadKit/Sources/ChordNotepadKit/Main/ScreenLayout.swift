@@ -78,6 +78,22 @@ public func collapseHeader(mode: AppMode, keyboardVisible: Bool, textRoom: Doubl
     mode == .edit && keyboardVisible && textRoom < MainMetrics.minTextRoom
 }
 
+/// The height the text has with the header shown, for
+/// ``collapseHeader(mode:keyboardVisible:textRoom:)``: what the keyboard
+/// leaves of the window (`visibleHeight`), less the header and the find bar
+/// under the text (``FindBar/height``, 0 when it's closed).
+public func textRoom(visibleHeight: Double, header: Double, findBar: Double) -> Double {
+    visibleHeight - header - findBar
+}
+
+/// How far above the screen's bottom (the keyboard's top) undo and redo
+/// float once the header has collapsed: 8 pt, over the find bar when it's
+/// open (`findBar`, ``FindBar/height``), which is at the bottom in Edit; the
+/// chip lay over its ✕ and W, or Replace all.
+public func undoChipLift(findBar: Double) -> Double {
+    8 + findBar
+}
+
 /// A rectangle in points (the screen's coordinates), for ``keyboardOverlap(window:keyboard:)``.
 public struct PointRect: Sendable, Equatable {
     public var x: Double

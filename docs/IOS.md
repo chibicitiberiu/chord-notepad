@@ -225,7 +225,7 @@ What the tests cover:
 | `ChordSheetLoaderTests` | Android's `ChordSheetControllerTest`: one fetch per distinct request after the settle time, no song, a newer version, the loading flag, stale replies dropped |
 | `SheetPainterTests` | the painter on the Android fixtures with a recording canvas: paint order, clips and translations, glyph rectangles and tints (widths against `clef_assets.scaled_width`), text anchoring and pixel snapping, lane clips, the playhead marks, the key bed, culling |
 | `DiagnosticsTests` | the offline render of a chord is not silent (system libfluidsynth, the repo's SoundFont), a missing SoundFont is reported, the fault handler's file |
-| `MainScreenTests` | Android's `ModeControllerTest`, `ScreenLayoutTest`, `PlaybackUiTest`, `RenameFlowTest` and `MenuModelsTest`, case for case; the chord sheet pane's height upright and on its side, the speed badge, the snackbars, the menu's entries, the ribbon's and the menu's icon tints against Android's `MdiIcon.kt`, the rename dialog's state, the player's state from a snapshot |
+| `MainScreenTests` | Android's `ModeControllerTest`, `ScreenLayoutTest`, `PlaybackUiTest`, `RenameFlowTest` and `MenuModelsTest`, case for case; the chord sheet pane's height upright and on its side, the find bar in the text's room and under the undo chip, the speed badge, the snackbars, the menu's entries, the ribbon's and the menu's icon tints against Android's `MdiIcon.kt`, the rename dialog's state, the player's state from a snapshot |
 | `PlaybackAudioPolicyTests` | Android's `PlaybackAudioPolicyTest` case for case (focus at play, kept through a pause, asked again after a loss, a denial pauses; the noisy receiver as the route-change filter) and `AppLifecycleHooks`' case; iOS's interruptions (the output released and reopened, no resume, the suspended note ignored, one in the background, one that never ends), route changes, the media services reset, the scene phases, a late focus answer, AVFoundation's userInfo values |
 | `AccessibilityLabelsTests` | every icon button's VoiceOver label against Android's string resource (`res/values/strings*.xml`), the find bar's against the Qt desktop's tooltips |
 | `MultitaskingTests` | the layouts at an iPad's Split View, Slide Over and Stage Manager window sizes (Android's sw600dp line, the Settings panes, the identifier's dialog, the sheet's pane), the keyboard over a window that isn't the whole screen, the window's height without the keyboard for the layout |
@@ -894,7 +894,9 @@ The third slice: the app's frame, a port of Android's `ui/main/`
   the shell's case of the keyboard up with the sheet showing doesn't arise
   any more; the header collapses in Edit with the keyboard up when the text
   would get less than 170 pt (a phone on its side), and undo and redo then
-  float by the keyboard, as on Android. Edit has no status line: the
+  float by the keyboard, as on Android. The find bar under the text counts
+  against that room (`textRoom`), and the chip floats above the bar when it
+  is open (`undoChipLift`): it lay over the bar's ✕ and W, or Replace all. Edit has no status line: the
   session's status shows as a snackbar there, errors in both modes. A full
   page (Quick Start, Settings, the guide, About) shows no status snackbar:
   one that is up goes when the page opens and a status that comes while it
@@ -1989,7 +1991,7 @@ iPad Air 11-inch (820×1180 pt, @2x), and on their sides (874×402,
 1180×820) where the layout differs, and the iPad on its side in Split View
 (about a third, 375×820, and a half, 585×820), and the find bar at 320 pt
 (an iPhone SE with Display Zoom, 320×568), light and dark, default and
-Accessibility Extra Large (`accessibility3`) text: 596 PNGs.
+Accessibility Extra Large (`accessibility3`) text: 600 PNGs.
 
 | Screen | Scenes | Windows |
 |---|---|---|
@@ -1997,6 +1999,7 @@ Accessibility Extra Large (`accessibility3`) text: 596 PNGs.
 | `play` | the three Scarborough Fair scenes, `play_with_chord_sheet`, `chord_sheet_staff`, `quick_start_edit` (no sheet) | all four |
 | `view_unavailable` | `play_with_chord_sheet` after a tap on the dimmed Fret cards: the piano roll stays, the core's reason as the notice snackbar | iPhone |
 | `keyboard` | `scarborough_edit` in Edit with a grey stand-in for the keyboard (the header collapses on the phone on its side) | iPhone on its side, iPhone |
+| `find_keyboard` | `scarborough_edit` with the find bar and its Replace row over the stand-in keyboard: the header collapsed, undo and redo above the bar | iPhone on its side |
 | `menu` | `scarborough_edit`; `files_recent` (the recent songs) | iPhone, iPad |
 | `rename` | `scarborough_edit`; `errors` for the refused rename with Save as… | iPhone, iPad |
 | `discard` | `discard_question` in Edit: the unsaved-changes question | iPhone, iPad |

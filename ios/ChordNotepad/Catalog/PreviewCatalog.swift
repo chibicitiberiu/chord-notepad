@@ -56,12 +56,18 @@ enum PreviewCatalog {
         // The software keyboard up in Edit: a grey stand-in for it under the screen.
         CatalogScreen("keyboard", fixtures: ["scarborough_edit"],
                       devices: [CatalogRenderer.iphoneLandscape, CatalogRenderer.devices[0]]) { scene, device in
-            let keyboard = device.keyboardHeight
-            VStack(spacing: 0) {
-                PreviewCatalog.mainScreen(scene, MainUiState(mode: .edit, keyboardHeight: Double(keyboard)))
-                Color(uiColor: .systemGray4)
-                    .frame(height: keyboard)
-                    .overlay { Text("Keyboard").font(.caption).foregroundStyle(.secondary) }
+            PreviewCatalog.overKeyboard(device) {
+                PreviewCatalog.mainScreen(scene, MainUiState(mode: .edit, keyboardHeight: Double(device.keyboardHeight)))
+            }
+        },
+        // ... and the find field's: the header collapses, undo and redo float above the find bar
+        // (they lay over its ✕ and Replace all).
+        CatalogScreen("find_keyboard", fixtures: ["scarborough_edit"],
+                      devices: [CatalogRenderer.iphoneLandscape]) { scene, device in
+            PreviewCatalog.overKeyboard(device) {
+                PreviewCatalog.mainScreen(PreviewCatalog.finding(scene, query: "Am", replacement: "Em", current: 2,
+                                                                 matchCase: true, wholeWord: true),
+                                          MainUiState(mode: .edit, keyboardHeight: Double(device.keyboardHeight)))
             }
         },
         CatalogScreen("menu", fixtures: ["scarborough_edit", "files_recent"]) { scene, _ in
@@ -343,6 +349,18 @@ enum PreviewCatalog {
             }
             .navigationTitle(state?.selected ?? "")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    /// `screen` over a grey stand-in for the software keyboard, as high as
+    /// `device`'s (the screen's `MainUiState.keyboardHeight` should say the same).
+    static func overKeyboard<Screen: View>(_ device: CatalogRenderer.Device,
+                                           @ViewBuilder _ screen: () -> Screen) -> some View {
+        VStack(spacing: 0) {
+            screen()
+            Color(uiColor: .systemGray4)
+                .frame(height: device.keyboardHeight)
+                .overlay { Text("Keyboard").font(.caption).foregroundStyle(.secondary) }
         }
     }
 

@@ -107,8 +107,8 @@ struct MainScreen: View {
             let layout = ScreenLayout.of(width: Double(size.width), height: Double(size.height), mode: ui.mode,
                                          sheetVisible: sheetVisible)
             let header = layout.headerHeight(mode: ui.mode)
-            let collapsed = collapseHeader(mode: ui.mode, keyboardVisible: ui.keyboardHeight > 0,
-                                           textRoom: Double(size.height) - header)
+            let room = textRoom(visibleHeight: Double(size.height), header: header, findBar: editorModel.find.height)
+            let collapsed = collapseHeader(mode: ui.mode, keyboardVisible: ui.keyboardHeight > 0, textRoom: room)
             VStack(spacing: 0) {
                 if !collapsed {
                     headerView(layout: layout, width: Double(size.width))
@@ -346,7 +346,7 @@ struct MainScreen: View {
     }
 
     /// With the header collapsed (Edit, keyboard up, little room): undo and redo
-    /// float by the keyboard, as on Android.
+    /// float by the keyboard, as on Android, and above the find bar when it's open.
     private var undoChip: some View {
         HStack(spacing: 0) {
             chipButton("arrow.uturn.backward", AccessibilityLabels.undo, enabled: editorModel.canUndo) { actions?.ribbon(.undo) }
@@ -357,7 +357,7 @@ struct MainScreen: View {
         .overlay(Capsule().stroke(colors.separator, lineWidth: 0.5))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
         .padding(.trailing, 10)
-        .padding(.bottom, 8)
+        .padding(.bottom, CGFloat(undoChipLift(findBar: editorModel.find.height)))
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
