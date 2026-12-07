@@ -146,6 +146,44 @@ public enum LastSongPolicy {
     }
 }
 
+/// Keeps the last song's file while the launch's own open hasn't brought
+/// the song back. A saved song is read again at launch (``LaunchSong/open``);
+/// while that read waits (an iCloud file downloading, a bookmark slow to
+/// resolve) or after it failed (not downloaded in 20 s, offline, deleted),
+/// the screen shows the session's empty untitled song. Written as the last
+/// song, it would replace the song for good, and the next launch would never
+/// try it again. So the empty song isn't written until the user makes a new
+/// last song meaningful: typing, opening a song (or the launch's song
+/// arriving late), or New.
+public struct LastSongHold: Sendable, Equatable {
+    /// The file is kept as it is.
+    public private(set) var holding: Bool
+
+    /// The hold for what a launch opens: only a saved song read again holds.
+    public init(_ launch: LaunchSong? = nil) {
+        if case .open? = launch {
+            holding = true
+        } else {
+            holding = false
+        }
+    }
+
+    /// The user made a new song (New): from now on the empty song is the
+    /// last song.
+    public mutating func release() {
+        holding = false
+    }
+
+    /// Whether `song` may be written as the last song now. While holding,
+    /// the empty untitled song (no document, no text, no changes) may not;
+    /// any other song may, and ends the hold for good.
+    public mutating func mayWrite(_ song: LastSong) -> Bool {
+        if holding && song.documentId == nil && song.text.isEmpty && !song.modified { return false }
+        holding = false
+        return true
+    }
+}
+
 /// The last song's file as read at launch.
 public enum KeptLastSong: Sendable, Equatable {
     case missing

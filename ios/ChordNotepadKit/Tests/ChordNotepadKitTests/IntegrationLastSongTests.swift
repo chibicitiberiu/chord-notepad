@@ -47,6 +47,11 @@ extension IntegrationTests {
         XCTAssertEqual(try log.decode(UserError.self, log.events(since: beforeGone, type: "UserError").last).message,
                        "Failed to open file:\nOn My iPhone\n\nFile not found: songs/Gone.txt")
         XCTAssertNil(try log.decodeLatest(DocumentState.self, "DocumentState").documentId)
+        // The empty song under the error, as the session left it, isn't written over the last song.
+        var hold = LastSongHold(.open(goneRef, readOnly: false, mode: .play))
+        let shown = try XCTUnwrap(LastSong.of(document: try log.decodeLatest(DocumentState.self, "DocumentState"),
+                                              editorText: "", unsentTyping: false, mode: ui.mode))
+        XCTAssertFalse(hold.mayWrite(shown), "\(shown)")
 
         // Changed, its document reachable: the draft of that document, in Play as left.
         try await emptySong(session, log)

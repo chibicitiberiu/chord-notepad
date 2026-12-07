@@ -107,6 +107,10 @@ final class AppModel: ObservableObject {
     /// The launch's song has been sent (or there was none to send): the
     /// last song may be written over from now on.
     private var lastSongSettled = false
+    /// The launch reads a saved song again: until it is back (or the user
+    /// types, opens a song or makes a new one), the empty song isn't written
+    /// over it (the kit's ``LastSongHold``).
+    private var lastSongHold = LastSongHold()
     /// Songs from Files wait in ``waitingURLs`` until the launch's song is on screen.
     private var holdingURLs = false
     private var lastSongSave: Task<Void, Never>?
@@ -388,7 +392,9 @@ final class AppModel: ObservableObject {
             lastSongSettled = true
             ui.launchEnded()
         case .open(let ref, let readOnly, let mode):
-            // Read again through the store; a failure is the open's usual error over the empty song.
+            // Read again through the store; a failure is the open's usual error over the empty song,
+            // which the hold keeps out of the last song's file, so the next launch tries again.
+            lastSongHold = LastSongHold(launch)
             lastSongSettled = true
             ui.modes.expectRestore(documentId: ref.id, modified: false, mode: mode)
             session.submit(.openDocument(readOnly: readOnly, ref: ref))
@@ -439,7 +445,8 @@ final class AppModel: ObservableObject {
 
     /// Write the song on screen as the last song now. Not while the launch
     /// state hides the start-up replay's empty song, which would write over
-    /// the song about to come back.
+    /// the song about to come back, nor while that empty song is all there
+    /// is after the launch's open failed (``lastSongHold``).
     @discardableResult
     private func saveLastSong() -> Bool {
         lastSongSave?.cancel()
@@ -447,6 +454,10 @@ final class AppModel: ObservableObject {
         guard keepsLastSong, lastSongSettled, !ui.launching, phase == .running,
               let song = LastSong.of(document: snapshot.document, editorText: editor.model.text,
                                      unsentTyping: editor.model.hasUnsentText, mode: ui.mode) else { return false }
+        guard lastSongHold.mayWrite(song) else {
+            Log.store.info("The last song is kept: the launch's song isn't back yet")
+            return false
+        }
         let written = lastSongFile.write(song)
         if !written { Log.store.error("The last song couldn't be written") }
         return written
@@ -719,6 +730,8 @@ final class AppModel: ObservableObject {
             ui.route = .examples
         case .newSong:
             editor.sync()
+            // A new song the user asked for is the last song, even the empty one.
+            lastSongHold.release()
             ui.modes.expectNew()
             session?.submit(.newDocument())
         case .open:

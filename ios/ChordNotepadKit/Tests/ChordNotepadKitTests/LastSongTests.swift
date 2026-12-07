@@ -122,6 +122,69 @@ final class LastSongTests: XCTestCase {
                        "Couldn't find Song.txt (Downloads): its unsaved changes are open as a new song.")
     }
 
+    // MARK: - A launch whose song doesn't come back
+
+    private let savedSong = LastSong(text: "G D\nsaved words", documentId: "bookmark:A", displayName: "Song.txt",
+                                     location: "Song.txt (iCloud Drive)", modified: false, mode: .edit)
+
+    /// The session's empty untitled song, as the screen shows it after a failed open.
+    private func emptySong(_ mode: AppMode = .edit, typed: String = "", unsent: Bool = false) -> LastSong {
+        LastSong.of(document: doc(nil, name: "Untitled", location: nil), editorText: typed, unsentTyping: unsent,
+                    mode: mode)!
+    }
+
+    func testOnlyASavedSongReadAgainHoldsTheFile() {
+        XCTAssertTrue(LastSongHold(LastSongPolicy.launchSong(.song(savedSong))).holding)
+        XCTAssertFalse(LastSongHold(.quickStart).holding)
+        XCTAssertFalse(LastSongHold(.empty).holding)
+        XCTAssertFalse(LastSongHold(.draft(savedSong)).holding, "restore_draft reads no file")
+        XCTAssertFalse(LastSongHold().holding)
+    }
+
+    func testTheEmptySongDoesntReplaceASongWhoseOpenFailedAndTheNextLaunchTriesAgain() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("last-song-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = LastSongFile(url: folder.appendingPathComponent("last_song.json"))
+        XCTAssertTrue(file.write(savedSong))
+
+        // The launch reads the song again; it isn't downloaded (or is gone): the empty song with the error.
+        let launch = LastSongPolicy.launchSong(file.read())
+        var hold = LastSongHold(launch)
+        for shown in [emptySong(), emptySong(), emptySong(.play)] {
+            // The scheduled save, the background's, a tab switch: none is a new song.
+            if hold.mayWrite(shown) { file.write(shown) }
+        }
+        XCTAssertTrue(hold.holding)
+        XCTAssertEqual(file.read(), .song(savedSong), "the file is as it was")
+        XCTAssertEqual(LastSongPolicy.launchSong(file.read()), launch, "the next launch opens the song again")
+    }
+
+    func testTypingOpeningOrMakingASongEndsTheHold() {
+        let launch = LastSongPolicy.launchSong(.song(savedSong))
+
+        // Typing into the empty song, before the session has the words.
+        var hold = LastSongHold(launch)
+        XCTAssertTrue(hold.mayWrite(emptySong(typed: "C", unsent: true)))
+        XCTAssertFalse(hold.holding)
+        XCTAssertTrue(hold.mayWrite(emptySong()), "for good: the words deleted again are the last song too")
+
+        // A song opened (another, or the launch's own arriving after the launch state gave up).
+        hold = LastSongHold(launch)
+        XCTAssertTrue(hold.mayWrite(savedSong))
+        XCTAssertTrue(hold.mayWrite(emptySong()))
+
+        // New, which shows the same empty song.
+        hold = LastSongHold(launch)
+        XCTAssertFalse(hold.mayWrite(emptySong()))
+        hold.release()
+        XCTAssertTrue(hold.mayWrite(emptySong()))
+
+        // A launch that held nothing writes the empty song as before.
+        hold = LastSongHold(.empty)
+        XCTAssertTrue(hold.mayWrite(emptySong()))
+    }
+
     // MARK: - The file
 
     func testTheFileKeepsTheSongAndTellsAFirstLaunchFromABrokenFile() throws {

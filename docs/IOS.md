@@ -1187,6 +1187,7 @@ restores only after process death; this is a deliberate difference.
   location, the modified flag, `DocumentState.readOnly` and the tab),
   `LastSongPolicy.launchSong` (what a launch opens), `LastSongPolicy.restore`
   (the `restore_draft` for a draft, once its document is resolved),
+  `LastSongHold` (the file kept while the launch's song isn't back),
   `LastSongFile` (the JSON file). `ModeController.expectRestore` and
   `MainUiState.errorArrived` end the launch state (`MainScreenTests`).
 - **In the app:** `AppModel.openLastSong`, `restoreLastDraft`,
@@ -1202,6 +1203,8 @@ to the background, and 2 s after the last change to the text, the document
 or the tab, so a crash loses at most that. Nothing is written while the
 launch state shows, or before the launch's song has been sent: the start-up
 replay's empty song would otherwise replace the one about to come back.
+Nor is that empty song written while the launch's read of a saved song
+hasn't brought it back (`LastSongHold`, "A document that is gone" below).
 There is no size limit (Android's 100,000 characters come from the saved
 state's binder transaction).
 
@@ -1227,6 +1230,12 @@ state's binder transaction).
   song is: if the file is gone or an iCloud file can't be downloaded in 20 s,
   the open's usual error ("Failed to open file: … File not found") shows
   over the empty song, and a bookmark that doesn't resolve leaves Recent.
+  That empty song doesn't replace the last song (`LastSongHold`, from the
+  launch's `open_document` on): `last_song.json` stays as it was until the
+  user types into it, opens a song (or the launch's song arrives after the
+  launch state gave up) or picks New, so the next launch reads the song
+  again and opens it once it is downloaded or the phone is online. A song
+  deleted in Files therefore shows the error at each launch until then.
   The user's words are never dropped: only an unchanged song can fail to
   come back, and its text is in its file.
 - **The tab.** The song lands in the tab it was left in, Play or Edit
@@ -1271,9 +1280,11 @@ Deliberate differences from Android:
 - The song comes back in the tab it was left in.
 
 What CI checks: the kit's tests (every row of the table, the gone
-document, the file; the launch state for an untitled draft, a saved song
-in Edit, a failed open), and `IntegrationLastSongTests` over the real
-core: a saved song read again, one whose file is gone, a changed song
+document, the file, the hold after a failed open and what ends it; the
+launch state for an untitled draft, a saved song in Edit, a failed open),
+and `IntegrationLastSongTests` over the real core: a saved song read
+again, one whose file is gone (the empty song under its error held back),
+a changed song
 with its document and one without, each from the empty song with the
 session's own output fed through the launch state. `ci_screenshots.sh`'s first launch after the
 install must report the quick-start song and the tour (`startup.json`).
@@ -1289,9 +1300,9 @@ untitled, modified, the typed text, in Edit (`restored.json`,
 What CI doesn't test (device checklist below): a swipe-away from the app
 switcher, iOS ending the app under memory pressure, a crash, a reboot, a
 restored bookmark song outside the container (iCloud Drive, a provider), an
-iCloud song that isn't downloaded at launch, a last song whose file was
-deleted in Files, a song opened from Files with the app closed over a last
-song with unsaved words.
+iCloud song that isn't downloaded at launch (and the next launch opening
+it once it is), a last song whose file was deleted in Files, a song opened
+from Files with the app closed over a last song with unsaved words.
 
 ### The player's sheets and the ribbon's tools
 
@@ -2629,9 +2640,14 @@ gives each issue an expected result. Exit status 0 is ready. By hand:
      through iCloud Drive), then Chord Notepad reopened: the new text.
   3. A song with unsaved changes deleted in Files, then the app reopened:
      the words as a new song and the "Couldn't find …" snackbar. Without
-     changes: "Failed to open file: … File not found" over an empty song.
+     changes: "Failed to open file: … File not found" over an empty song,
+     again at the next launch, and no more once something is typed (or New)
+     before the app is closed.
   4. "Remove Download" on a saved song in iCloud Drive, flight mode on,
-     reopen: the download wait, then the error after 20 s.
+     reopen: the download wait, then the error after 20 s. Swipe the app
+     away without touching anything and reopen: the same wait and error
+     (the empty song didn't replace it). Flight mode off, reopen: the song
+     downloads and opens.
   5. With unsaved changes left, open a `.txt` from Files with the app
      closed: the changes come back, then the unsaved-changes question for
      the song from Files.
