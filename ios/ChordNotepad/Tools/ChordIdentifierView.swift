@@ -25,17 +25,26 @@ struct ChordIdentifierView: View {
     var live = true
     var event: (SheetEvent) -> Void = { _ in }
 
+    /// The sheet's size without the software keyboard, which picks the layout.
+    @State private var keyboardFree: CGSize?
+
     /// An iOS sheet (the main screen presents it; on an iPad a form sheet,
     /// Android's dialog): Close and Insert in its navigation bar, the piano
     /// and the typed notes beside the candidates when the sheet is wider than
-    /// tall (a phone on its side), else above them.
+    /// tall (a phone on its side), else above them. Wider or taller is the
+    /// sheet's size without the keyboard, so typing notes keeps the layout;
+    /// the sheet still makes room for the keyboard.
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                let layout = identifierLayout(width: Double(geometry.size.width), height: Double(geometry.size.height))
+                let size = geometry.size
+                let measured = keyboardFree.map { (width: Double($0.width), height: Double($0.height)) }
+                let height = keyboardFreeHeight(width: Double(size.width), height: Double(size.height), measured: measured)
+                let layout = identifierLayout(width: Double(size.width), height: height)
                 screen(sideBySide: layout == .sideBySide)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .frame(width: size.width, height: size.height)
             }
+            .keyboardFreeSize($keyboardFree)
             .background(colors.groupedBackground.ignoresSafeArea())
             .navigationTitle(IdentifierTexts.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -65,28 +74,31 @@ struct ChordIdentifierView: View {
 
     private var sounding: Set<Int> { shownSounding(state, expiredToken: expired) }
 
+    /// Side by side or one above the other in the same layout container, so
+    /// the notes field keeps its place in the view tree (and the keys) when
+    /// the sheet turns.
     private func screen(sideBySide: Bool) -> some View {
-        VStack(spacing: 0) {
-            if sideBySide {
-                HStack(alignment: .top, spacing: 24) {
-                    scrolling { input }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    VStack(alignment: .leading, spacing: 4) {
-                        notesRow
-                        candidates
+        let arrangement = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+                                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        let columnHeight: CGFloat? = sideBySide ? .infinity : nil
+        return VStack(spacing: 0) {
+            arrangement {
+                Group {
+                    if sideBySide {
+                        scrolling { input }
+                    } else {
+                        input
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .padding(.horizontal, 16)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    input
+                .frame(maxWidth: .infinity, maxHeight: columnHeight, alignment: .topLeading)
+                VStack(alignment: .leading, spacing: sideBySide ? 4 : 0) {
                     notesRow
-                    candidates.padding(.top, 8)
+                    candidates.padding(.top, sideBySide ? 0 : 8)
                 }
-                .padding(.horizontal, 16)
-                .frame(maxHeight: .infinity, alignment: .top)
+                .frame(maxWidth: .infinity, maxHeight: columnHeight, alignment: .topLeading)
             }
+            .padding(.horizontal, 16)
+            .frame(maxHeight: .infinity, alignment: .top)
             // The session's status line, so "Inserted chord: C" is seen while the editor is covered.
             colors.separator.frame(height: 0.5)
             Text(status ?? "")

@@ -102,4 +102,13 @@ final class MultitaskingTests: XCTestCase {
         let floating = PointRect(x: 100, y: 500, width: 320, height: 260)
         XCTAssertEqual(keyboardOverlap(window: screen, keyboard: floating), 320)
     }
+
+    func testTheLayoutsHeightIsTheWindowsWithoutTheKeyboardOnceMeasured() {
+        // The keyboard up: the measure behind the window still has its whole height.
+        XCTAssertEqual(keyboardFreeHeight(width: 1180, height: 398, measured: (1180, 776)), 776)
+        // Not measured yet, or measured before a rotation or a resize: the window's own height.
+        XCTAssertEqual(keyboardFreeHeight(width: 1180, height: 398, measured: nil), 398)
+        XCTAssertEqual(keyboardFreeHeight(width: 820, height: 1136, measured: (1180, 776)), 1136)
+        XCTAssertEqual(keyboardFreeHeight(width: 1180, height: 776, measured: (1180, 700)), 776)
+    }
 }

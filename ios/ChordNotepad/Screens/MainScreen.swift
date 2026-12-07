@@ -545,3 +545,21 @@ struct MainScreen: View {
         }
     }
 }
+
+extension View {
+    /// Keeps `size` at this view's size without the software keyboard,
+    /// measured behind it ignoring the keyboard's safe area; the view itself
+    /// still makes room for the keyboard. A layout decided from it
+    /// (``keyboardFreeHeight(width:height:measured:)``) doesn't change when the
+    /// keyboard comes up.
+    func keyboardFreeSize(_ size: Binding<CGSize?>) -> some View {
+        background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { size.wrappedValue = geometry.size }
+                    .onChange(of: geometry.size) { _, new in size.wrappedValue = new }
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
+    }
+}

@@ -142,7 +142,10 @@ public enum IdentifierLayout: Sendable, Equatable {
 
 /// The dialog needs width and height both (a phone on its side is wide but
 /// only about 400 pt tall); a window short of either is full screen, side by
-/// side when it's wider than tall.
+/// side when it's wider than tall. `height` is the sheet's without the
+/// keyboard (``keyboardFreeHeight(width:height:measured:)``): the keyboard
+/// the notes field brings up must not turn an upright sheet side by side,
+/// which took the field away with the keys.
 public func identifierLayout(width: Double, height: Double) -> IdentifierLayout {
     if width >= 600 && height >= 600 { return .dialog }
     return width > height ? .sideBySide : .fullScreen

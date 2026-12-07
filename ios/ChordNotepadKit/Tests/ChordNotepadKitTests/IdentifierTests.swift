@@ -135,6 +135,26 @@ final class IdentifierTests: XCTestCase {
         XCTAssertEqual(identifierLayout(width: 820, height: 1180), .dialog)
     }
 
+    func testTheKeyboardDoesntTurnTheSheetSideBySide() {
+        // An iPhone 13 mini's sheet (375 pt wide) with the notes' keyboard up leaves it
+        // wider than tall; laid out from that, the field moved and lost the keys.
+        let sheet = (width: 375.0, height: 700.0)
+        XCTAssertEqual(identifierLayout(width: sheet.width, height: 330), .sideBySide)
+        let height = keyboardFreeHeight(width: sheet.width, height: 330, measured: sheet)
+        XCTAssertEqual(height, 700)
+        XCTAssertEqual(identifierLayout(width: sheet.width, height: height), .fullScreen)
+        // An iPad's form sheet on its side, narrower than the dialog's 600 pt.
+        let form = (width: 580.0, height: 620.0)
+        XCTAssertEqual(identifierLayout(width: form.width,
+                                        height: keyboardFreeHeight(width: form.width, height: 300, measured: form)),
+                       .fullScreen)
+        // A phone on its side stays side by side, the keyboard up or not.
+        let side = (width: 874.0, height: 360.0)
+        XCTAssertEqual(identifierLayout(width: side.width,
+                                        height: keyboardFreeHeight(width: side.width, height: 150, measured: side)),
+                       .sideBySide)
+    }
+
     func testANotationSwitchRespellsTheFieldAndThePick() {
         _ = model.tapKey(piano.keys[0])
         model.onState(state("A C E", "Am", "C6"))

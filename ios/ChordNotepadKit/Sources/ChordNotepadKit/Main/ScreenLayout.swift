@@ -109,6 +109,18 @@ public func keyboardOverlap(window: PointRect, keyboard: PointRect) -> Double {
     return bottom - top
 }
 
+/// The height a window's kind of layout is decided from: its height without
+/// the software keyboard, so the keyboard never changes the kind (a window
+/// that is taller than wide stays so while the keyboard is up, and the field
+/// that brought the keyboard up keeps its place). `measured` is the window's
+/// size measured behind it, ignoring the keyboard's safe area; the window's
+/// own `height` is used until it is measured, and while the measure is of
+/// another width (a rotation or a resize not measured yet) or shorter.
+public func keyboardFreeHeight(width: Double, height: Double, measured: (width: Double, height: Double)?) -> Double {
+    guard let measured, abs(measured.width - width) < 0.5, measured.height >= height else { return height }
+    return measured.height
+}
+
 /// The least share of a side-by-side row `rowWidth` wide the chord sheet
 /// column may take: 30 %, or more when the compact player needs it for all
 /// its buttons. The column gets its share of the row without the handle.
