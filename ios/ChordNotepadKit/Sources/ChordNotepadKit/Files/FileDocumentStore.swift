@@ -20,9 +20,13 @@ public final class FileDocumentStore: DocumentStore, @unchecked Sendable {
     public static let defaultMaxRecent = 10
     /// Where exports wait for the export picker, under the app's folder.
     public static let exportsFolder = "exports"
+    /// Where iOS copies a file that AirDrop, Mail or another app hands over
+    /// (not opened in place), under Documents.
+    public static let inboxFolder = "Inbox"
 
     private let access: DocumentFileAccess
     private let appDir: URL
+    private let documents: URL?
     private let recentFile: URL
     private let bookmarksFile: URL
     private let bundled: @Sendable (String) -> URL?
@@ -43,11 +47,14 @@ public final class FileDocumentStore: DocumentStore, @unchecked Sendable {
     ///   - bundled: The URL of a song the app ships, by file name.
     ///   - appLabel: Shown after the name of a shipped song or an example
     ///     copy (`song.txt (Examples)`).
+    ///   - documents: The app's Documents (Files' "Chord Notepad"): a file
+    ///     adopted from its Inbox is moved here first.
     public init(access: DocumentFileAccess, appDir: URL, recentFile: URL, bookmarksFile: URL,
                 bundled: @escaping @Sendable (String) -> URL?, appLabel: String = "Examples",
-                maxRecent: Int = FileDocumentStore.defaultMaxRecent) {
+                maxRecent: Int = FileDocumentStore.defaultMaxRecent, documents: URL? = nil) {
         self.access = access
         self.appDir = appDir
+        self.documents = documents
         self.recentFile = recentFile
         self.bookmarksFile = bookmarksFile
         self.bundled = bundled
@@ -68,8 +75,11 @@ public final class FileDocumentStore: DocumentStore, @unchecked Sendable {
 
     /// Take a document the user picked (Open, Save As) or opened from Files:
     /// bookmark it and describe it. Picking a file that already has an id
-    /// gives that id again. Does provider I/O; call it off the main thread.
-    public func adopt(_ url: URL) throws -> DocumentRef {
+    /// gives that id again. A file in Documents/Inbox is moved into Documents
+    /// first (``claimFromInbox(_:)``). Does provider I/O; call it off the main
+    /// thread.
+    public func adopt(_ picked: URL) throws -> DocumentRef {
+        let url = try claimFromInbox(picked)
         let bookmark = try access.makeBookmark(for: url)
         let facts = access.facts(url)
         let name = facts?.displayName ?? url.lastPathComponent
@@ -82,6 +92,34 @@ public final class FileDocumentStore: DocumentStore, @unchecked Sendable {
             return key
         }
         return DocumentRef(displayName: name, id: DocumentId.bookmark(key).string, location: location)
+    }
+
+    /// A file iOS copied into Documents/Inbox (AirDrop, Mail, another app's
+    /// "Open in…" that doesn't open in place) may only be read and deleted
+    /// there: Save would fail, its place would read "song.txt (Inbox)", and
+    /// the copies would pile up. It is moved into Documents under the first
+    /// free name (`song.txt`, `song (2).txt`... as example copies are
+    /// named); any other file is left where it is.
+    private func claimFromInbox(_ url: URL) throws -> URL {
+        guard let documents else { return url }
+        // On a device the URL may say /private/var where Documents says /var.
+        let inbox = documents.appendingPathComponent(Self.inboxFolder).resolvingSymlinksInPath().path
+        let folder = url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        guard folder == inbox else { return url }
+        let name = url.lastPathComponent
+        var n = 1
+        while true {
+            let target = documents.appendingPathComponent(ExampleLibrary.numberedName(name, n))
+            if !FileManager.default.fileExists(atPath: target.path) {
+                do {
+                    try FileManager.default.moveItem(at: url, to: target)
+                } catch {
+                    throw FileAccessError.from(error)
+                }
+                return target
+            }
+            n += 1
+        }
     }
 
     /// The ref for a document the app can still reach, or nil.

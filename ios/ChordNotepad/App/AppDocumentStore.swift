@@ -9,7 +9,8 @@ import Foundation
 ///   Support, always writable, not in Files;
 /// - `app:exports/<uuid>/<file>`: an export waiting for the export picker;
 /// - `bookmark:<uuid>`: a song the user picked (Open, Save As) or opened from
-///   Files, found again through its bookmark in `bookmarks.json`.
+///   Files, found again through its bookmark in `bookmarks.json` (one that
+///   AirDrop or Mail put in Documents/Inbox is moved into Documents first).
 enum AppDocumentStore {
     /// The store, its lists in Application Support.
     static func make() -> FileDocumentStore {
@@ -22,7 +23,8 @@ enum AppDocumentStore {
                 guard DocumentId.isFileName(name) else { return nil }
                 let file = name as NSString
                 return Bundle.main.url(forResource: file.deletingPathExtension, withExtension: file.pathExtension)
-            })
+            },
+            documents: AppPaths.documents)
     }
 
     /// The ref of a song the app ships.

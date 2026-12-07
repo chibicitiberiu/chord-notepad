@@ -1104,6 +1104,13 @@ shipped song and the copies are "x.txt (Examples)", an export its name.
   that arrives before the session runs waits for it and wins over the last
   song, which then opens only if it has unsaved words ("The last song"). `.cho` and `.chordpro` files aren't plain text to iOS, so they open
   through Open only.
+  AirDrop, Mail and an app that doesn't share in place hand over a copy in
+  `Documents/Inbox`, where the app may only read and delete files. The
+  store's `adopt` moves such a file into Documents first, under the first
+  free name (`song.txt`, `song (2).txt`…, as example copies are named), and
+  adopts it there: Save writes it, its place is "song.txt (Chord Notepad)",
+  not "(Inbox)", and the Inbox doesn't fill up. Any other file stays where
+  it is.
 - **iCloud and providers:** a read of a cloud file whose content isn't on the
   device asks for it and waits up to 20 s, then says "File not downloaded
   yet (open it in the Files app to download it, then try again)", rather
@@ -1140,7 +1147,8 @@ MIDI saved with its place in the status, then its picker cancelled with
 nothing said, then "Preparing export…" cancelled while the picker is slow
 to come up: closed as it appears, the file deleted; Recent after a second
 store reads the lists, a song from Files renamed, an example, a song that
-has gone, New's question). Audio export needs the real player's SoundFont,
+has gone, New's question; a song left in the Inbox, moved into Documents
+and opened from there). Audio export needs the real player's SoundFont,
 which the test's FakePlayer hasn't (the core refuses before asking for a
 file), so `-CNScreen export` runs it in the launched app, in step with
 `ci_screenshots.sh` through files in the Diagnostics folder: the dialog up
@@ -1158,7 +1166,8 @@ outside the container (iCloud Drive, On My iPhone, a third-party provider),
 the place a real save names (iCloud Drive, a provider's folder),
 a bookmark resolved after a reboot or an app update, an iCloud file that
 isn't downloaded, renaming a picked file, a song opened from the Files app
-or another app's "Open in…" (`onOpenURL` is called directly), and the live
+or another app's "Open in…" (`onOpenURL` is called directly), a song sent
+with AirDrop or Mail (the test puts its own file in the Inbox), and the live
 dialogs (Cancel on "Preparing export…" is tested through the model, not a tap).
 
 ### The last song
@@ -2507,6 +2516,11 @@ gives each issue an expected result. Exit status 0 is ready. By hand:
      the app running and with it closed; a `.txt` from Mail's attachments.
   8. Delete a recent song in Files, then open it from Recent: "File not
      found" and it leaves the list.
+  9. A `.txt` sent with AirDrop and one opened from a Mail attachment
+     (iOS copies both into the app's Inbox): the status names it
+     "song.txt (Chord Notepad)", not "(Inbox)"; change and Save it; Files'
+     On My iPhone › Chord Notepad has the song and no Inbox copy. The same
+     song sent again opens as "song (2).txt".
 
   Standing items for Settings, About and the licences:
   1. General: change the font family, size (type a value and wait, then out

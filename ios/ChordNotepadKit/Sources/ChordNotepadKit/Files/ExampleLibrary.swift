@@ -38,6 +38,16 @@ public struct ExampleLibrary: Sendable {
         DocumentId.app("\(Self.folder)/\(file.lastPathComponent)").string
     }
 
+    /// The `n`th name to try for a file named `name`: `x.txt` for 1, then
+    /// `x (2).txt`, `x (3).txt`... (the store's free name for a song moved
+    /// out of the Inbox too).
+    public static func numberedName(_ name: String, _ n: Int) -> String {
+        guard n > 1 else { return name }
+        let stem = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension
+        return "\(stem) (\(n))" + (ext.isEmpty ? "" : ".\(ext)")
+    }
+
     /// The copy to open for `name`: the first of `x.txt`, `x (2).txt`,
     /// `x (3).txt`... that doesn't exist (written now) or is byte-identical to
     /// the bundled song. A copy whose id is `skipId` (the open document, when
@@ -45,11 +55,9 @@ public struct ExampleLibrary: Sendable {
     public func copyFor(_ name: String, skipId: String?) throws -> URL {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let bytes = try read(name)
-        let stem = (name as NSString).deletingPathExtension
-        let ext = (name as NSString).pathExtension
         var n = 1
         while true {
-            let candidate = fileFor(n == 1 ? name : "\(stem) (\(n))" + (ext.isEmpty ? "" : ".\(ext)"))
+            let candidate = fileFor(Self.numberedName(name, n))
             if !FileManager.default.fileExists(atPath: candidate.path) {
                 try bytes.write(to: candidate, options: .atomic)
                 return candidate

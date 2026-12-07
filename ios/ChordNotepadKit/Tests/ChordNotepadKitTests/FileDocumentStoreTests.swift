@@ -112,7 +112,7 @@ final class FileDocumentStoreTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func makeStore(maxRecent: Int = 3) -> FileDocumentStore {
+    private func makeStore(maxRecent: Int = 3, documents: URL? = nil) -> FileDocumentStore {
         let bundleDir = self.bundleDir!
         return FileDocumentStore(
             access: access, appDir: appDir, recentFile: appDir.appendingPathComponent("recent-documents.json"),
@@ -120,7 +120,7 @@ final class FileDocumentStoreTests: XCTestCase {
             bundled: { name in
                 let url = bundleDir.appendingPathComponent(name)
                 return FileManager.default.fileExists(atPath: url.path) ? url : nil
-            }, maxRecent: maxRecent)
+            }, maxRecent: maxRecent, documents: documents)
     }
 
     /// A file in the documents folder, adopted as if picked.
@@ -223,6 +223,88 @@ final class FileDocumentStoreTests: XCTestCase {
         XCTAssertEqual(store.bookmarks.entries.count, 1)
         let other = try picked("other.txt")
         XCTAssertNotEqual(other.id, first.id)
+    }
+
+    // MARK: - Files AirDrop and Mail put in the Inbox
+
+    /// A file iOS copied into `docs/Inbox`, as AirDrop and Mail do.
+    private func inboxFile(_ name: String, _ text: String = "C G\n") throws -> URL {
+        let inbox = docs.appendingPathComponent("Inbox")
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let url = inbox.appendingPathComponent(name)
+        try Data(text.utf8).write(to: url)
+        return url
+    }
+
+    func testAFileFromTheInboxIsMovedIntoDocumentsAndAdoptedThere() throws {
+        store = makeStore(documents: docs)
+        let arrived = try inboxFile("song.txt", "G D\n")
+        let ref = try store.adopt(arrived)
+        let moved = docs.appendingPathComponent("song.txt")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: arrived.path), "nothing left in the Inbox")
+        XCTAssertEqual(try Data(contentsOf: moved), Data("G D\n".utf8))
+        XCTAssertEqual(ref.displayName, "song.txt")
+        XCTAssertEqual(ref.location, "song.txt (docs)", "not (Inbox)")
+        XCTAssertEqual(store.bookmarks.entries.values.first?.path, moved.standardizedFileURL.path)
+        // Save writes the moved file.
+        try store.writeBytes(id: ref.id, data: Data("G D\nla\n".utf8))
+        XCTAssertEqual(try Data(contentsOf: moved), Data("G D\nla\n".utf8))
+    }
+
+    func testAFileFromTheInboxWhoseNameIsTakenGetsAFreeOne() throws {
+        store = makeStore(documents: docs)
+        try Data("mine".utf8).write(to: docs.appendingPathComponent("song.txt"))
+        try Data("mine too".utf8).write(to: docs.appendingPathComponent("song (2).txt"))
+        let ref = try store.adopt(try inboxFile("song.txt", "sent"))
+        XCTAssertEqual(ref.displayName, "song (3).txt")
+        XCTAssertEqual(try Data(contentsOf: docs.appendingPathComponent("song (3).txt")), Data("sent".utf8))
+        XCTAssertEqual(try Data(contentsOf: docs.appendingPathComponent("song.txt")), Data("mine".utf8),
+                       "the user's songs aren't touched")
+        XCTAssertEqual(try Data(contentsOf: docs.appendingPathComponent("song (2).txt")), Data("mine too".utf8))
+        // The same song sent again is another copy.
+        XCTAssertEqual(try store.adopt(try inboxFile("song.txt", "sent")).displayName, "song (4).txt")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: docs.appendingPathComponent("Inbox").path), [])
+    }
+
+    func testOnlyTheInboxOfDocumentsIsEmptied() throws {
+        store = makeStore(documents: docs)
+        // A song in Documents, and one in a folder of the user's called Inbox elsewhere: adopted in place.
+        let own = try picked("own.txt")
+        XCTAssertEqual(own.location, "own.txt (docs)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: docs.appendingPathComponent("own.txt").path))
+        let elsewhere = root.appendingPathComponent("Inbox")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let theirs = elsewhere.appendingPathComponent("theirs.txt")
+        try Data("x".utf8).write(to: theirs)
+        XCTAssertEqual(try store.adopt(theirs).location, "theirs.txt (Inbox)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: theirs.path))
+        // A file deeper in the Inbox isn't iOS's copy either.
+        let nested = docs.appendingPathComponent("Inbox/folder")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: nested.appendingPathComponent("deep.txt"))
+        XCTAssertEqual(try store.adopt(nested.appendingPathComponent("deep.txt")).location, "deep.txt (folder)")
+        // Without Documents (the tests' other stores) nothing is moved.
+        store = makeStore()
+        let kept = try inboxFile("kept.txt")
+        XCTAssertEqual(try store.adopt(kept).location, "kept.txt (Inbox)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+    }
+
+    func testTheInboxIsFoundThroughASymlinkedPath() throws {
+        // On a device the opened URL may say /private/var/… where Documents says /var/….
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: docs)
+        store = makeStore(documents: docs)
+        _ = try inboxFile("song.txt")
+        let ref = try store.adopt(link.appendingPathComponent("Inbox/song.txt"))
+        XCTAssertEqual(ref.location, "song.txt (docs)")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: docs.appendingPathComponent("song.txt").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: docs.appendingPathComponent("Inbox/song.txt").path))
+        // And the other way round: Documents named through the link, the URL through the real path.
+        store = makeStore(documents: link)
+        _ = try inboxFile("other.txt")
+        XCTAssertEqual(try store.adopt(docs.appendingPathComponent("Inbox/other.txt")).displayName, "other.txt")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: docs.appendingPathComponent("other.txt").path))
     }
 
     func testAStaleBookmarkIsMadeAgainUnderTheSameId() throws {

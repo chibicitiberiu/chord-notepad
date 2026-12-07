@@ -134,8 +134,9 @@ final class SessionTests: XCTestCase {
     /// unsaved-changes question), a change saved in place, Save As (the
     /// empty file moved), Export MIDI (the store's file offered, then
     /// deleted), a second store reading the same lists (a relaunch), a song
-    /// opened from Files and renamed, an example, a recent song that has gone,
-    /// and New with its question answered Cancel, then Don't save.
+    /// opened from Files and renamed, one from the Inbox, an example, a recent
+    /// song that has gone, and New with its question answered Cancel, then
+    /// Don't save.
     private func checkFiles(_ model: AppModel) async throws {
         let session = try XCTUnwrap(model.session)
         let store = try XCTUnwrap(model.store)
@@ -280,6 +281,21 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Evening song.txt").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: evening.path))
 
+        // A song AirDrop or Mail left in Documents/Inbox: moved into Documents, opened from there.
+        let inbox = AppPaths.documents.appendingPathComponent("Inbox", isDirectory: true)
+        let sentName = "session-test-sent.txt"
+        let sent = inbox.appendingPathComponent(sentName)
+        let claimed = AppPaths.documents.appendingPathComponent(sentName)
+        try? FileManager.default.removeItem(at: claimed)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try Data("{key: G}\nG        D\nSent over\n".utf8).write(to: sent)
+        model.openURL(sent)
+        let fromInbox = await model.waitFor(timeout: .seconds(120)) { $0.document?.displayName == sentName }
+        XCTAssertTrue(fromInbox, "\(String(describing: model.snapshot.document)); \(model.snapshot.messages)")
+        XCTAssertEqual(model.snapshot.document?.location, "\(sentName) (Chord Notepad)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sent.path), "nothing left in the Inbox")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: claimed.path))
+
         // An example: a copy in Application Support, opened.
         let example = try XCTUnwrap(AppDocumentStore.exampleNames.first { $0.hasPrefix("02_") })
         model.openExample(example)
@@ -332,6 +348,7 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(model.ui.mode, .edit, "a new song is in Edit")
         model.picker = SystemDocumentPicker()
         try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.removeItem(at: claimed)
     }
 
     /// The player's sheets and the ribbon's tools, live, through the app's
