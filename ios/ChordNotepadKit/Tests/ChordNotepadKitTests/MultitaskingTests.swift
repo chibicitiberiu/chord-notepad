@@ -103,6 +103,58 @@ final class MultitaskingTests: XCTestCase {
         XCTAssertEqual(keyboardOverlap(window: screen, keyboard: floating), 320)
     }
 
+    func testTheKeyboardDoesntTurnAnIPadIntoAPhone() {
+        // An iPad Air on its side (its safe area) with the keyboard up, 398 pt left: decided from
+        // what was left it was a phone on its side, the header 49 pt and the title capped.
+        let visible = 398.0
+        XCTAssertTrue(ScreenLayout.of(width: 1180, height: visible, mode: .edit, sheetVisible: false).oneLineHeader)
+        let height = keyboardFreeHeight(width: 1180, height: visible, measured: (1180, 776))
+        let layout = ScreenLayout.of(width: 1180, height: height, mode: .edit, sheetVisible: false)
+        XCTAssertFalse(layout.phone)
+        XCTAssertFalse(layout.oneLineHeader)
+        XCTAssertEqual(layout.headerHeight(mode: .edit), 97)
+        // What the keyboard left still decides the collapse: the text has room.
+        let room = textRoom(visibleHeight: visible, header: layout.headerHeight(mode: .edit), findBar: 0)
+        XCTAssertFalse(collapseHeader(mode: .edit, keyboardVisible: true, textRoom: room))
+    }
+
+    func testRenamesKeyboardKeepsTheChordSheetBelowOnAnUprightIPad() {
+        // An upright iPad Air in Play with the chord sheet, Rename's keyboard up (778 of 1136 pt left).
+        let visible = 778.0
+        XCTAssertTrue(ScreenLayout.of(width: 820, height: visible, mode: .play, sheetVisible: true).sideBySide)
+        let height = keyboardFreeHeight(width: 820, height: visible, measured: (820, 1136))
+        let layout = ScreenLayout.of(width: 820, height: height, mode: .play, sheetVisible: true)
+        XCTAssertTrue(layout.sheetBelow)
+        XCTAssertFalse(layout.sideBySide)
+        // The sheet aims at its share of the whole window, and fits what the keyboard left.
+        let wanted = ChordSheetSplit.wantedHeight(stored: ChordSheetSplit.defaultHeight, windowWidth: 820,
+                                                  windowHeight: height)
+        XCTAssertEqual(wanted, 1136 * ChordSheetSplit.tabletDefaultFraction, accuracy: 1e-9)
+        let available = visible - layout.headerHeight(mode: .play) - MainMetrics.playerHeight
+        XCTAssertEqual(ChordSheetSplit.height(wanted: wanted, available: available, windowHeight: height)!, wanted,
+                       accuracy: 1e-9)
+    }
+
+    func testAnIPhonesLayoutIsTheSameWithTheKeyboard() {
+        // iPhone 17 upright and on its side (safe areas), the keyboard's height left: the same layouts as before.
+        for (width, height, visible) in [(402.0, 778.0, 476.0), (874.0 - 124, 381.0, 193.0)] {
+            for mode in [AppMode.edit, .play] {
+                let whole = ScreenLayout.of(width: width, height: keyboardFreeHeight(
+                    width: width, height: visible, measured: (width, height)), mode: mode, sheetVisible: true)
+                XCTAssertEqual(whole, ScreenLayout.of(width: width, height: visible, mode: mode, sheetVisible: true),
+                               "\(width) × \(height), \(mode)")
+                XCTAssertEqual(whole, ScreenLayout.of(width: width, height: height, mode: mode, sheetVisible: true))
+            }
+        }
+        // A small upright phone that the keyboard leaves wider than tall keeps its upright layout too
+        // (it got the one-line header while typing).
+        let small = ScreenLayout.of(width: 375, height: keyboardFreeHeight(width: 375, height: 340, measured: (375, 647)),
+                                    mode: .edit, sheetVisible: false)
+        XCTAssertFalse(small.landscape)
+        XCTAssertFalse(small.oneLineHeader)
+        XCTAssertTrue(ScreenLayout.of(width: 375, height: 340, mode: .edit, sheetVisible: false).oneLineHeader)
+    }
+
     func testTheLayoutsHeightIsTheWindowsWithoutTheKeyboardOnceMeasured() {
         // The keyboard up: the measure behind the window still has its whole height.
         XCTAssertEqual(keyboardFreeHeight(width: 1180, height: 398, measured: (1180, 776)), 776)

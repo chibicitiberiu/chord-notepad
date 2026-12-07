@@ -53,11 +53,23 @@ enum PreviewCatalog {
                                       snackbar: scene.snapshot.chordSheet?.disabledReason
                                           .map { Snackbar(text: $0, error: false, id: 1) })
         },
-        // The software keyboard up in Edit: a grey stand-in for it under the screen.
+        // The software keyboard up in Edit: a grey stand-in for it under the screen (the header
+        // collapses on the phone on its side; the iPad on its side keeps its two-line header).
         CatalogScreen("keyboard", fixtures: ["scarborough_edit"],
-                      devices: [CatalogRenderer.iphoneLandscape, CatalogRenderer.devices[0]]) { scene, device in
+                      devices: [CatalogRenderer.iphoneLandscape, CatalogRenderer.devices[0],
+                                CatalogRenderer.ipadLandscape]) { scene, device in
             PreviewCatalog.overKeyboard(device) {
                 PreviewCatalog.mainScreen(scene, MainUiState(mode: .edit, keyboardHeight: Double(device.keyboardHeight)))
+            }
+        },
+        // Rename's keyboard over an upright iPad in Play: the chord sheet stays below the text (the
+        // layout is the window's without the keyboard; from what the keyboard left it went to a side column).
+        CatalogScreen("rename_keyboard", fixtures: ["scarborough_piano_roll"],
+                      devices: [CatalogRenderer.devices[1]]) { scene, device in
+            PreviewCatalog.overKeyboard(device) {
+                PreviewCatalog.mainScreen(scene, MainUiState(mode: .play, route: .rename,
+                                                             keyboardHeight: Double(device.keyboardHeight)),
+                                          renameName: renameFieldText(scene.snapshot.document?.displayName ?? ""))
             }
         },
         // ... and the find field's: the header collapses, undo and redo float above the find bar

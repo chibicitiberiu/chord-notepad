@@ -45,7 +45,12 @@ public struct ScreenLayout: Sendable, Equatable {
     /// The player's small buttons (the narrow right-hand column).
     public var compactPlayer: Bool { sideBySide }
 
-    /// The layout of a `width` × `height` window.
+    /// The layout of a `width` × `height` window, its height without the
+    /// software keyboard (``keyboardFreeHeight(width:height:measured:)``): an
+    /// iPad on its side with the keyboard up is still a tablet, an upright one
+    /// still upright. What the keyboard leaves decides only the header's
+    /// collapse (``textRoom(visibleHeight:header:findBar:)``) and how the text
+    /// and the chord sheet share the height.
     public static func of(width: Double, height: Double, mode: AppMode, sheetVisible: Bool) -> ScreenLayout {
         let phone = min(width, height) < MainMetrics.phoneMaxSmallestWidth
         let landscape = width > height

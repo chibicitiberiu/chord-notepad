@@ -228,7 +228,7 @@ What the tests cover:
 | `MainScreenTests` | Android's `ModeControllerTest`, `ScreenLayoutTest`, `PlaybackUiTest`, `RenameFlowTest` and `MenuModelsTest`, case for case; the chord sheet pane's height upright and on its side, the find bar in the text's room and under the undo chip, the speed badge, the snackbars, the menu's entries, the ribbon's and the menu's icon tints against Android's `MdiIcon.kt`, the rename dialog's state, the player's state from a snapshot |
 | `PlaybackAudioPolicyTests` | Android's `PlaybackAudioPolicyTest` case for case (focus at play, kept through a pause, asked again after a loss, a denial pauses; the noisy receiver as the route-change filter) and `AppLifecycleHooks`' case; iOS's interruptions (the output released and reopened, no resume, the suspended note ignored, one in the background, one that never ends), route changes, the media services reset, the scene phases, a late focus answer, AVFoundation's userInfo values |
 | `AccessibilityLabelsTests` | every icon button's VoiceOver label against Android's string resource (`res/values/strings*.xml`), the find bar's against the Qt desktop's tooltips |
-| `MultitaskingTests` | the layouts at an iPad's Split View, Slide Over and Stage Manager window sizes (Android's sw600dp line, the Settings panes, the identifier's dialog, the sheet's pane), the keyboard over a window that isn't the whole screen, the window's height without the keyboard for the layout |
+| `MultitaskingTests` | the layouts at an iPad's Split View, Slide Over and Stage Manager window sizes (Android's sw600dp line, the Settings panes, the identifier's dialog, the sheet's pane), the keyboard over a window that isn't the whole screen, the window's height without the keyboard for the layout (an iPad on its side or upright with the keyboard up, the iPhones unchanged) |
 | `PlayheadGesturesTests` | Android's `PlayheadGesturesTest`, case for case, and the marker's shape |
 | `FileDocumentStoreTests` | Android's `SafDocumentStoreTest` as behaviour on real files (`PlainFileAccess`): raw bytes, the desktop's wording with the document's location, a recent file that has gone (named from its entry, dropped with its bookmark), the 5 MB cap, a cloud file not downloaded, the same file picked twice, a stale bookmark made again under its id, a moved file, a relaunch, corrupt lists, writes in place, `copyFromFile`, the shipped song, example copies (rename, a taken name), rename keeping the id, the recent list's order, cap and pruning, exports and their written callback; the id scheme |
 | `ExampleLibraryTests` | Android's `ExampleLibraryTest`, case for case (ids are `app:examples/<name>`) |
@@ -896,7 +896,18 @@ The third slice: the app's frame, a port of Android's `ui/main/`
   would get less than 170 pt (a phone on its side), and undo and redo then
   float by the keyboard, as on Android. The find bar under the text counts
   against that room (`textRoom`), and the chip floats above the bar when it
-  is open (`undoChipLift`): it lay over the bar's ✕ and W, or Replace all. Edit has no status line: the
+  is open (`undoChipLift`): it lay over the bar's ✕ and W, or Replace all.
+  The kind of layout (phone or tablet, upright or on its side, where the
+  chord sheet goes) comes from the window's size without the keyboard,
+  measured behind the screen ignoring the keyboard's safe area
+  (`keyboardFreeHeight`); what the keyboard leaves decides only that
+  collapse and how the text and the chord sheet share the height (the sheet
+  aims at its share of the whole window, then fits what is left). Decided
+  from what the keyboard left, an iPad on its side (398 pt) was a phone:
+  the header went from 97 to 49 pt and the title was capped at 200 pt until
+  the keyboard went, and on an upright iPad in Play Rename's keyboard put the
+  chord sheet in a side column behind the dialog. The iPhones keep their
+  layouts (`MultitaskingTests`). Edit has no status line: the
   session's status shows as a snackbar there, errors in both modes. A full
   page (Quick Start, Settings, the guide, About) shows no status snackbar:
   one that is up goes when the page opens and a status that comes while it
@@ -978,7 +989,8 @@ Deliberate differences from Android:
 What CI doesn't test: a finger on the marker (the scrub's recognizer and
 the scroll views waiting for it), the long-press and its card, the menu,
 the dialogs live (the catalog draws them), the keyboard collapsing the
-header live, rotation, VoiceOver.
+header live, the size without the keyboard measured behind the screen (the
+catalog adds its stand-in keyboard's height instead), rotation, VoiceOver.
 
 ### Files
 
@@ -1991,17 +2003,18 @@ iPad Air 11-inch (820×1180 pt, @2x), and on their sides (874×402,
 1180×820) where the layout differs, and the iPad on its side in Split View
 (about a third, 375×820, and a half, 585×820), and the find bar at 320 pt
 (an iPhone SE with Display Zoom, 320×568), light and dark, default and
-Accessibility Extra Large (`accessibility3`) text: 600 PNGs.
+Accessibility Extra Large (`accessibility3`) text: 608 PNGs.
 
 | Screen | Scenes | Windows |
 |---|---|---|
 | `edit` | `scarborough_edit`, `empty_song`, `editor_mid_edit`, `editor_european` | iPhone, iPad, iPad on its side |
 | `play` | the three Scarborough Fair scenes, `play_with_chord_sheet`, `chord_sheet_staff`, `quick_start_edit` (no sheet) | all four |
 | `view_unavailable` | `play_with_chord_sheet` after a tap on the dimmed Fret cards: the piano roll stays, the core's reason as the notice snackbar | iPhone |
-| `keyboard` | `scarborough_edit` in Edit with a grey stand-in for the keyboard (the header collapses on the phone on its side) | iPhone on its side, iPhone |
+| `keyboard` | `scarborough_edit` in Edit with a grey stand-in for the keyboard (the header collapses on the phone on its side; the iPad on its side keeps its two-line header) | iPhone on its side, iPhone, iPad on its side |
 | `find_keyboard` | `scarborough_edit` with the find bar and its Replace row over the stand-in keyboard: the header collapsed, undo and redo above the bar | iPhone on its side |
 | `menu` | `scarborough_edit`; `files_recent` (the recent songs) | iPhone, iPad |
 | `rename` | `scarborough_edit`; `errors` for the refused rename with Save as… | iPhone, iPad |
+| `rename_keyboard` | `scarborough_piano_roll` in Play with Rename and the stand-in keyboard: the chord sheet stays below the text | iPad |
 | `discard` | `discard_question` in Edit: the unsaved-changes question | iPhone, iPad |
 | `export`, `export_edit` | `export_done`: "Exported MIDI: … (iCloud Drive)" in Play's status line; in Edit as a snackbar | iPhone, iPad; iPhone |
 | `export_preparing` | `export_done` with "Preparing export…" over it: an audio export at 42 % (a solid colour for the alert's material) | iPhone, iPad |

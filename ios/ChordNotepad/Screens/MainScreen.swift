@@ -73,6 +73,8 @@ struct MainScreen: View {
     @State private var sideDragStart: Double?
     /// The sheet a swipe put away, until the state moves on (``sheetBinding``).
     @State private var dismissedSheet: MainSheet?
+    /// The window's size without the software keyboard, measured behind the screen.
+    @State private var keyboardFree: CGSize?
 
     private var colors: AppColors { .forScheme(dark: scheme == .dark) }
     private var sheetVisible: Bool { snapshot.chordSheet?.visible ?? false }
@@ -103,8 +105,11 @@ struct MainScreen: View {
 
     private var screen: some View {
         GeometryReader { window in
+            // What the keyboard leaves: the header's collapse, the text and the chord sheet.
             let size = window.size
-            let layout = ScreenLayout.of(width: Double(size.width), height: Double(size.height), mode: ui.mode,
+            // Without the keyboard: phone or tablet, upright or on its side.
+            let whole = wholeWindow(size)
+            let layout = ScreenLayout.of(width: Double(whole.width), height: Double(whole.height), mode: ui.mode,
                                          sheetVisible: sheetVisible)
             let header = layout.headerHeight(mode: ui.mode)
             let room = textRoom(visibleHeight: Double(size.height), header: header, findBar: editorModel.find.height)
@@ -124,7 +129,7 @@ struct MainScreen: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                 }
-                content(layout: layout, size: size, header: collapsed ? 0 : header)
+                content(layout: layout, size: size, whole: whole, header: collapsed ? 0 : header)
                 if ui.mode == .play && !layout.sideBySide {
                     player(compact: false)
                 }
@@ -153,6 +158,7 @@ struct MainScreen: View {
                 }
             }
         }
+        .keyboardFreeSize($keyboardFree)
         .background(colors.background)
         .sheet(item: sheetBinding) { shown in
             sheetView(shown)
@@ -184,6 +190,24 @@ struct MainScreen: View {
         } message: { failure in
             Text(RenameFailedDialog.message(reason: failure.reason, canSaveAs: failure.canSaveAs))
         }
+    }
+
+    /// The window's size without the software keyboard, `size` being what the
+    /// keyboard leaves: the kind of layout comes from it, so the keyboard
+    /// doesn't turn an iPad on its side into a phone (the header went from 97
+    /// to 49 pt) or an upright one in Play into one on its side (Rename's
+    /// keyboard moved the chord sheet into a side column). Live it is measured
+    /// behind the screen; the catalog draws its keyboard as a stand-in under a
+    /// screen that much shorter (`ui.keyboardHeight`).
+    private func wholeWindow(_ size: CGSize) -> CGSize {
+        let measured: (width: Double, height: Double)?
+        if scrolls {
+            measured = keyboardFree.map { (width: Double($0.width), height: Double($0.height)) }
+        } else {
+            measured = (width: Double(size.width), height: Double(size.height) + ui.keyboardHeight)
+        }
+        let height = keyboardFreeHeight(width: Double(size.width), height: Double(size.height), measured: measured)
+        return CGSize(width: size.width, height: CGFloat(height))
     }
 
     @ViewBuilder
@@ -239,8 +263,10 @@ struct MainScreen: View {
 
     /// The text keeps its place in the view tree whatever the layout, so the
     /// live text view (and its scroll position) stays when the tab changes,
-    /// as both of Android's modes share one scroll.
-    private func content(layout: ScreenLayout, size: CGSize, header: Double) -> some View {
+    /// as both of Android's modes share one scroll. `size` is what the
+    /// keyboard leaves, `whole` the window without it (the chord sheet's
+    /// height is aimed at a share of that, then fitted to what is left).
+    private func content(layout: ScreenLayout, size: CGSize, whole: CGSize, header: Double) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -256,7 +282,7 @@ struct MainScreen: View {
             if layout.sheetBelow, let state = snapshot.chordSheet, let chordSheet {
                 ChordSheetSplitView(state: state, source: chordSheet,
                                     available: Double(size.height) - header - MainMetrics.playerHeight,
-                                    window: size, interactive: scrolls, actions: actions?.chordSheet)
+                                    window: whole, interactive: scrolls, actions: actions?.chordSheet)
             }
         }
     }
