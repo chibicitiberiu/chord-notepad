@@ -1442,8 +1442,9 @@ Manual… and the tempo have no `-CNScreen` hook (the catalog draws them in
 `CatalogSheetFrame`), and neither have the system alerts (a refused rename,
 Settings' three questions) or the unsaved-changes question; a swipe down's
 way out is the session test's events, not a swipe. Every image is from the
-iOS 26.5 simulator, so the looks before iOS 26 (alerts' hairline buttons,
-the older bars) are seen on a device only.
+iOS 27.2 simulator (iOS 26.5 until 2026-12-07), so the looks of older iOS
+versions (iOS 26's, and before it alerts' hairline buttons and the older
+bars) are seen on a device only.
 
 ### Settings, About and Licences
 
@@ -2117,8 +2118,8 @@ pins in `android/docs-requirements.txt`, Android's licence list the iOS
 guide's entries must match) and `VERSION`, and by hand (workflow_dispatch). Each push gets its own run; a
 newer one doesn't cancel an older one.
 `build.yml` ignores pushes that touch only `ios/`, `packaging/ios/`,
-`ios.yml` or this file. A push runs four jobs at once, three of them on `macos-26`
-(arm64), so a run takes as long as its slowest job rather than the sum (it
+`ios.yml` or this file. A push runs four jobs at once, three of them on `xcode-27`
+(arm64, macOS 27), so a run takes as long as its slowest job rather than the sum (it
 was 44 minutes as one app job; the iPad's screenshots alone took 16, with
 both simulators booted on one runner):
 
@@ -2155,8 +2156,8 @@ both simulators booted on one runner):
 
 | Pin | Value | Where |
 |---|---|---|
-| Xcode | 26.5 (the image's iOS 26.5 runtime matches its SDK) | `ios/.xcode-version` |
-| Runner | `macos-26` | `ios.yml` |
+| Xcode | 27.2 (the image's iOS 27.2 runtime matches its SDK; 27.1's runtime has no iPad). App Store Connect takes only iOS 27 SDK builds from April 2027 (ITMS-90725, on the 26.5 uploads) | `ios/.xcode-version` |
+| Runner | `xcode-27` (GitHub's Xcode 27 image, macOS 27; `macos-26` stops at Xcode 26.6) | `ios.yml` |
 | Python.xcframework | BeeWare Python-Apple-support `3.14-b14` (3.14.10), sha256 `703ff822…c1ee` | `packaging/ios/fetch_python.sh` |
 | FluidSynth | 2.6.1 + gcem `012ae73`, the macOS build's hashes | `packaging/ios/build_fluidsynth.sh` |
 | XcodeGen | 2.46.0, `xcodegen.zip` sha256 `4d9e34b6…6806` | `ios.yml` |
@@ -2459,12 +2460,12 @@ The tools, all on Linux except `mac_bootstrap.sh`:
 #### S0: bootstrap and enrollment
 
 Before: `prepare_ssd.sh` done and `readiness.py S0` ready; her macOS
-version, free disk (60 GB or more) and iPhone iOS version known. Xcode 26.5
-(CI's pin) needs macOS 26.2 or later (developer.apple.com/support/xcode,
-read 2026-11-25); if her Mac runs an older macOS, ask whether she would
-update it, or the session can only enroll. Xcode 26.5 runs apps on iOS 15
-to 26.5: a newer iOS on her iPhone needs a newer Xcode for S2 (the pin in
-`ios/.xcode-version` moves with CI's image).
+version, free disk (60 GB or more) and iPhone iOS version known. Xcode 27.2
+(CI's pin) needs macOS Tahoe 26.6 or later (developer.apple.com/support/xcode,
+read 2026-12-07); if her Mac runs an older macOS, ask whether she would
+update it, or the session can only enroll. Xcode 27.2 runs and debugs apps
+on iOS 17 to 27.2: a newer iOS on her iPhone needs a newer Xcode for S2 (the
+pin in `ios/.xcode-version` moves with CI's image).
 
 | Minutes | What |
 |---|---|

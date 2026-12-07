@@ -161,9 +161,10 @@ version_ge() {
 }
 
 # The oldest macOS each Xcode runs on (developer.apple.com/support/xcode,
-# checked 2026-11-25). Add a line when ios/.xcode-version moves.
+# checked 2026-11-25, 27.x 2026-12-07). Add a line when ios/.xcode-version moves.
 min_macos_for_xcode() {
     case "$1" in
+        27|27.*) echo 26.6 ;;
         26.5|26.5.*|26.4.*) echo 26.2 ;;
         26.3|26.3.*) echo 15.6 ;;
         *) echo "" ;;
