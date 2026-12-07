@@ -407,6 +407,29 @@ final class FindReplaceTests: XCTestCase {
         XCTAssertEqual(model.find.countText, "2 of 4")
         XCTAssertEqual(model.findPaint?.current, UTF16Range(5, 7))
     }
+
+    func testMatchCaseAndWholeWordsLeaveTheRowWhenTheFieldWouldBeTooNarrow() {
+        // iPad, half of one, an iPhone on its side (its safe area), a Pro Max upright: in the row.
+        for width in [820.0, 585, 750, 440, 424] {
+            XCTAssertTrue(FindRowMetrics.optionsInRow(width: width), "\(width)")
+        }
+        // iPhone 17, a third of an iPad (or an iPhone SE, mini), an SE with Display Zoom: in the menu.
+        for width in [423.0, 402, 375, 320] {
+            XCTAssertFalse(FindRowMetrics.optionsInRow(width: width), "\(width)")
+        }
+        // At 375 pt the review measured 65 pt for the text and 33 pt with "No matches" (the field less its
+        // 36 pt of insets); without Aa and W the field keeps its least width beside "No matches".
+        XCTAssertEqual(FindRowMetrics.fieldWidth(width: 375, count: 48, optionsInRow: true) - 36, 65)
+        XCTAssertEqual(FindRowMetrics.fieldWidth(width: 375, count: 78, optionsInRow: true) - 36, 35)
+        XCTAssertGreaterThanOrEqual(FindRowMetrics.fieldWidth(width: 375, count: FindRowMetrics.countRoom,
+                                                              optionsInRow: false), FindRowMetrics.fieldMinWidth)
+        XCTAssertGreaterThanOrEqual(FindRowMetrics.fieldWidth(width: 402, count: FindRowMetrics.countRoom,
+                                                              optionsInRow: false), FindRowMetrics.fieldMinWidth)
+        // At 320 pt the count gives way (it shrinks, then is cut) so the field keeps its least width:
+        // what the row has for the field and the count, less the field.
+        let countAt320 = FindRowMetrics.fieldWidth(width: 320, count: 0, optionsInRow: false) - FindRowMetrics.fieldMinWidth
+        XCTAssertEqual(countAt320, 42)
+    }
 }
 
 /// A small deterministic generator (SplitMix64), so the random cases are the same on every run.

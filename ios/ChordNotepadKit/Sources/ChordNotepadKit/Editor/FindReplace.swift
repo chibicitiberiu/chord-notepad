@@ -235,6 +235,42 @@ public struct FindBar: Sendable, Equatable {
     }
 }
 
+/// The find bar's first row in points (`FindBarView`: 6 pt padding at each
+/// end, ▸ ▲ ▼ ✕ 34 pt wide, Aa and W 32 pt, 2 pt between them, the field and
+/// the count), and where match case and whole words go in a bar of a given
+/// width.
+public enum FindRowMetrics {
+    public static let padding = 6.0
+    public static let spacing = 2.0
+    public static let button = 34.0
+    public static let toggle = 32.0
+    /// The find field's least width, the magnifier's inset included: room to
+    /// read what is typed. At 375 pt the field had 65 pt for the text, 33 pt
+    /// while "No matches" showed.
+    public static let fieldMinWidth = 120.0
+    /// The count at its widest, "No matches" at the default text size with
+    /// its 4 pt on each side; the other counts ("3 of 7", "7 matches") are
+    /// narrower.
+    public static let countRoom = 78.0
+
+    /// Whether Aa and W fit in the row of a bar `width` wide beside the field
+    /// at its least width and the count at its widest; else they are in the
+    /// magnifier's menu. The widest count, not the one showing, so they don't
+    /// move as the count changes while typing.
+    public static func optionsInRow(width: Double) -> Bool {
+        fieldWidth(width: width, count: countRoom, optionsInRow: true) >= fieldMinWidth
+    }
+
+    /// The field's width in a row `width` wide with the count `count` wide,
+    /// Aa and W in the row or not.
+    public static func fieldWidth(width: Double, count: Double, optionsInRow: Bool) -> Double {
+        let buttons = optionsInRow ? 6.0 : 4.0
+        let toggles = optionsInRow ? 2 * toggle : 0
+        // The buttons, the field and the count, each 2 pt from the next.
+        return width - 2 * padding - 4 * button - toggles - (buttons + 1) * spacing - count
+    }
+}
+
 /// The matches as the editor paints them: UTF-16 ranges, and the current one.
 public struct FindPaint: Sendable, Equatable {
     public var matches: [UTF16Range]

@@ -229,6 +229,14 @@ enum PreviewCatalog {
             PreviewCatalog.mainScreen(PreviewCatalog.finding(scene, query: "parsley", current: 1, canReplace: false),
                                       MainUiState(mode: .play))
         },
+        // The bar at its narrowest, a query that matches nothing: Aa and W in the magnifier's menu
+        // (tinted, match case is on), "No matches" beside a field that keeps its 120 pt (smaller at 320).
+        CatalogScreen("find_narrow", fixtures: ["scarborough_edit"],
+                      devices: [CatalogRenderer.ipadThird, CatalogRenderer.narrowPhone]) { scene, _ in
+            PreviewCatalog.mainScreen(PreviewCatalog.finding(scene, query: "Bbm7", replacement: "Em", current: 0,
+                                                             matchCase: true),
+                                      MainUiState(mode: .edit))
+        },
         CatalogScreen("find_replaced", fixtures: ["find_replaced"]) { scene, _ in
             PreviewCatalog.mainScreen(PreviewCatalog.finding(scene, query: "Am", replacement: "Em", current: 0,
                                                              matchCase: true, wholeWord: true),
@@ -430,6 +438,8 @@ enum CatalogRenderer {
     static let ipadHalf = Device(name: "ipad-half", size: CGSize(width: 585, height: 820), scale: 2,
                                  keyboardHeight: 398)
     static var split: [Device] { [ipadThird, ipadHalf] }
+    /// An iPhone SE with Display Zoom, the narrowest window: only for the find bar's narrow scene.
+    static let narrowPhone = Device(name: "iphone-narrow", size: CGSize(width: 320, height: 568), scale: 2)
     static var upright: [Device] { devices }
     static var all: [Device] { devices + [iphoneLandscape, ipadLandscape] }
     static let schemes: [(String, ColorScheme)] = [("light", .light), ("dark", .dark)]

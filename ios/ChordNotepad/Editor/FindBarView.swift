@@ -8,6 +8,11 @@ import SwiftUI
 /// previous one, Escape closes. What it finds and does is the kit's
 /// (``FindBar``, ``FindAction``); this lays it out. The same view is live and
 /// in the catalog (`live` false: the fields drawn as text, inert).
+///
+/// In a bar too narrow for Aa and W beside a usable field (an upright
+/// iPhone, a third of an iPad: ``FindRowMetrics/optionsInRow(width:)``),
+/// they are in the magnifier's menu instead; the count gives way before the
+/// field does.
 struct FindBarView: View {
     let bar: FindBar
     let colors: AppColors
@@ -15,6 +20,11 @@ struct FindBarView: View {
     var act: (FindAction) -> Void = { _ in }
 
     @FocusState private var focus: Field?
+    /// The bar's width, measured.
+    @State private var width: CGFloat?
+
+    /// Aa and W are in the row (until the bar is measured too).
+    private var optionsInRow: Bool { width.map { FindRowMetrics.optionsInRow(width: Double($0)) } ?? true }
 
     private enum Field: Hashable { case find, replace }
 
@@ -41,6 +51,11 @@ struct FindBarView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
         }
+        .background(GeometryReader { geometry in
+            Color.clear
+                .onAppear { width = geometry.size.width }
+                .onChange(of: geometry.size.width) { _, new in width = new }
+        })
         .background(colors.bar)
         // The rows are a fixed height: their text follows the text size up to a point.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -62,15 +77,21 @@ struct FindBarView: View {
                 .font(.footnote.monospacedDigit().weight(bar.noMatch ? .semibold : .regular))
                 .foregroundColor(bar.noMatch ? colors.red : colors.secondaryLabel)
                 .lineLimit(1)
-                .fixedSize()
+                // Smaller, then cut, where the row is short: the field keeps its least width.
+                .minimumScaleFactor(0.7)
                 .padding(.horizontal, 4)
                 .accessibilityIdentifier("find-count")
+                // Sized before the field and the buttons, from what their least widths leave.
+                .layoutPriority(1)
             iconButton("chevron.up", AccessibilityLabels.previousMatch, enabled: bar.hasMatches, id: "find-previous") {
                 act(.previous)
             }
             iconButton("chevron.down", AccessibilityLabels.nextMatch, enabled: bar.hasMatches, id: "find-next") { act(.next) }
-            toggle("Aa", AccessibilityLabels.matchCase, on: bar.matchCase, id: "find-match-case") { act(.matchCase($0)) }
-            toggle("W", AccessibilityLabels.wholeWords, on: bar.wholeWord, id: "find-whole-word") { act(.wholeWord($0)) }
+            // After the field, so the field keeps its place in the row (and the keys) when they move.
+            if optionsInRow {
+                toggle("Aa", AccessibilityLabels.matchCase, on: bar.matchCase, id: "find-match-case") { act(.matchCase($0)) }
+                toggle("W", AccessibilityLabels.wholeWords, on: bar.wholeWord, id: "find-whole-word") { act(.wholeWord($0)) }
+            }
             iconButton("xmark", AccessibilityLabels.close, enabled: true, id: "find-close") { act(.close) }
         }
         .frame(height: Self.rowHeight)
@@ -134,19 +155,50 @@ struct FindBarView: View {
         .font(.body)
         .foregroundColor(colors.label)
         // A search field's look: the magnifier, a rounded fill, no border.
-        .padding(.leading, which == .find ? 28 : 10)
+        .padding(.leading, which == .find ? (optionsInRow ? 28 : 40) : 10)
         .padding(.trailing, 8)
-        .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36)
+        .frame(minWidth: which == .find ? CGFloat(FindRowMetrics.fieldMinWidth) : nil, maxWidth: .infinity,
+               minHeight: 36, maxHeight: 36)
         .background(colors.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(alignment: .leading) {
             if which == .find {
-                Image(systemName: AppSymbols.find)
-                    .font(.subheadline)
-                    .foregroundStyle(colors.secondaryLabel)
-                    .padding(.leading, 8)
-                    .accessibilityHidden(true)
+                if optionsInRow {
+                    Image(systemName: AppSymbols.find)
+                        .font(.subheadline)
+                        .foregroundStyle(colors.secondaryLabel)
+                        .padding(.leading, 8)
+                        .accessibilityHidden(true)
+                } else {
+                    optionsMenu
+                }
             }
         }
+    }
+
+    /// Match case and whole words as the magnifier's menu, where the row has
+    /// no room for Aa and W (iOS's own find panel keeps its options there);
+    /// the magnifier is tinted while either is on.
+    private var optionsMenu: some View {
+        Menu {
+            Toggle(AccessibilityLabels.matchCase, isOn: Binding(get: { bar.matchCase }, set: { act(.matchCase($0)) }))
+                .accessibilityIdentifier("find-match-case")
+            Toggle(AccessibilityLabels.wholeWords, isOn: Binding(get: { bar.wholeWord }, set: { act(.wholeWord($0)) }))
+                .accessibilityIdentifier("find-whole-word")
+        } label: {
+            HStack(spacing: 1) {
+                Image(systemName: AppSymbols.find)
+                    .font(.subheadline)
+                Image(systemName: AppSymbols.chevronDown)
+                    .font(.system(size: 9, weight: .bold))
+            }
+            .foregroundStyle(bar.matchCase || bar.wholeWord ? colors.accent : colors.secondaryLabel)
+            .padding(.leading, 8)
+            .padding(.trailing, 4)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(AccessibilityLabels.findOptions)
+        .accessibilityIdentifier("find-options")
     }
 
     private func iconButton(_ symbol: String, _ label: String, enabled: Bool, id: String,

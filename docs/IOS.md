@@ -216,7 +216,7 @@ What the tests cover:
 | `EditorTextTests` | Android's `SpanShiftTest` and `TextEditsTest`, case for case: the one changed range, surrogate pairs, spans moving like Tk tags, a session edit's cursor before, inside and after its replacement against a code-point reference (500 random edits), the anchor's selection |
 | `EditorModelTests` | Android's `EditorControllerTest` and `EditorWiringTest` as behaviour (tokens, stale highlights, spans moving with typing, no echo, `group`/`plain`/`reset`, a highlight that arrives before its edit, code-point taps and cursor, the playing chord), plus the undo history (typing runs, a new line or a caret move ends one, redo, undone text highlighted under its token, read-only), composition, paste, Convert and the line commands, every fixture folding into the editor |
 | `EditorLookTests` | Android's `EditorLookTest` (font kinds, points × 4/3, the pinch, the redundant directive's alpha, tag priority) and `ShortcutsTest` with Command; the style runs (no overlaps, priority, the playing chord on top, clamping, merging) |
-| `FindReplaceTests` | the core's `test_text_ops.py` find cases (case, whole words, literal queries, no overlaps, code points, `next_match`), Python's own folds (`ſ`, `ς`, the Kelvin sign, `ß`), the count's texts; the matching against the core's `text_ops.find_all` on 2400 random cases and a song, and the tables against the running interpreter's `re` (every BMP code point, each table boundary, a stride over the rest); the desktop's `test_qt_find_bar.py` as the model's behaviour: find as you type from the caret, next and previous with the notices, match case and whole word, no matches, close and Command-G, a one-line selection as the query, tints that follow the text, Replace then the next match (after the session's edit, or its refusal), Replace when the selection isn't a match, Replace all's arguments, Play without Replace, undo, the catalog's bar; the tints under the playing chord |
+| `FindReplaceTests` | the core's `test_text_ops.py` find cases (case, whole words, literal queries, no overlaps, code points, `next_match`), Python's own folds (`ſ`, `ς`, the Kelvin sign, `ß`), the count's texts; the matching against the core's `text_ops.find_all` on 2400 random cases and a song, and the tables against the running interpreter's `re` (every BMP code point, each table boundary, a stride over the rest); the desktop's `test_qt_find_bar.py` as the model's behaviour: find as you type from the caret, next and previous with the notices, match case and whole word, no matches, close and Command-G, a one-line selection as the query, tints that follow the text, Replace then the next match (after the session's edit, or its refusal), Replace when the selection isn't a match, Replace all's arguments, Play without Replace, undo, the catalog's bar; the tints under the playing chord; where match case and whole words go in a narrow bar, and the field's width beside the count |
 | `AppShortcutsTests` | Android's `ShortcutsTest` for New, Open, Save, Save As and the text size with Command, the find keys (Option-Command-F, Command-G; no Command-H), no key both the app's and the text view's, the menus' titles, shortcuts only on the bare main screen; Android's pinch as steps (clamped, adding up to `pinchSize`); the side column's width kept clamped under Android's key |
 | `TextInputTests` | Android's `PasteNormalizationTest`, `ChordWrapTest`, `TextScrollTest` and `DirectiveHintControllerTest`, case for case |
 | `ChordSheetGeometryTests` | Android's `ChordSheetGeometryTest`, case for case: anchors, hit-testing, gutter variants, culling, lane clips, auto-scroll, zoom steps, Tk colours, requests; the scroll after a new buffer |
@@ -1719,7 +1719,17 @@ or the schema changed: the session already had `replace_match`,
   as steps, `UiPreferences` the column's width over a `PreferenceStore`.
 - **In the app**: `Editor/FindBarView.swift` (▸ for the Replace row, the
   field, "3 of 7", ▲ ▼, Aa, W, ✕; the Replace row's field, Replace and
-  Replace all; the wrap notice under the first row for 2 s);
+  Replace all; the wrap notice under the first row for 2 s). The find field
+  is at least 120 pt wide, its magnifier included: at 375 pt the row left it
+  65 pt for the text, 33 pt while "No matches" showed. A bar too narrow for
+  Aa and W beside that field and the widest count (`FindRowMetrics`: under
+  424 pt, so an upright iPhone up to the 17, a third of an iPad) has them in
+  the magnifier's menu instead (a chevron by the magnifier, which is tinted
+  while either is on); the widest count, not the one showing, so they don't
+  move while typing, and they come after the field, which keeps its place
+  in the row and the keys. Where even that is short (320 pt, an iPhone SE
+  with Display Zoom) the count shrinks, then is cut, before the field does.
+  The bar's height doesn't change;
   `EditorController.find(_:)`, which brings the match into view on both axes
   and gives the text the keys back when the bar closes in Edit;
   `App/AppShortcuts.swift` (the menu commands, `AppModel.shortcut(_:)`,
@@ -1798,6 +1808,9 @@ Deliberate differences:
 
 - Find and Replace exists at all (Android has none); it follows the Qt
   desktop.
+- In a narrow bar match case and whole words are the magnifier's menu, as
+  in iOS's own find panel, not Aa and W in the row (the desktop's bar
+  always has the room).
 - Find and Replace is Option-Command-F (Apple's key), not the desktop's
   Ctrl+H: Command-H is the iPad's Home Screen key. Find Next and Previous are
   Command-G and Shift-Command-G (Apple's), not F3, which an iPad's keyboard
@@ -1970,8 +1983,9 @@ with and the windows it is drawn in; adding a screen is one line there.
 renders each entry in a window at iPhone 17 (402×874 pt, @3x) and
 iPad Air 11-inch (820×1180 pt, @2x), and on their sides (874×402,
 1180×820) where the layout differs, and the iPad on its side in Split View
-(about a third, 375×820, and a half, 585×820), light and dark, default and
-Accessibility Extra Large (`accessibility3`) text: 584 PNGs.
+(about a third, 375×820, and a half, 585×820), and the find bar at 320 pt
+(an iPhone SE with Display Zoom, 320×568), light and dark, default and
+Accessibility Extra Large (`accessibility3`) text: 596 PNGs.
 
 | Screen | Scenes | Windows |
 |---|---|---|
@@ -2003,7 +2017,8 @@ Accessibility Extra Large (`accessibility3`) text: 584 PNGs.
 | `quick_start` | `quick_start_tour`: the tour's first page | iPhone, iPad |
 | `quick_start_chords` | `quick_start_tour`: the second page, its 41-column example shrunk to fit the box | iPhone |
 | `help_play`, `help_play_phone`, `help_edit`, `help_voicing`, `help_rename` | the guide's scenes (`ios/tools/help_shots.json`): `grace_playing` in every window; the four views, the metronome at 125 % and the playhead on Em; `grace_edit` and `colours_edit` in Edit; the Voicing sheet over `grace_play` (My 7-String made by then); Rename over `grace_edit` | all four; iPhone; iPhone, iPad, iPhone on its side; iPhone; iPhone |
-| `find`, `find_play`, `find_replaced` | `scarborough_edit` with the find bar and its Replace row (Am, match case and whole words, the second of the matches selected, Em to replace with); `scarborough_piano_roll` in Play finding "parsley" (no Replace row; beside the chord sheet on the phone on its side); `find_replaced` after Replace all, its status as a snackbar | iPhone, iPad; iPhone, iPad, iPhone on its side; iPhone, iPad |
+| `find`, `find_play`, `find_replaced` | `scarborough_edit` with the find bar and its Replace row (Am, match case and whole words, the second of the matches selected, Em to replace with; on the iPhone the two in the magnifier's menu); `scarborough_piano_roll` in Play finding "parsley" (no Replace row; beside the chord sheet on the phone on its side); `find_replaced` after Replace all, its status as a snackbar | iPhone, iPad; iPhone, iPad, iPhone on its side; iPhone, iPad |
+| `find_narrow` | `scarborough_edit` finding "Bbm7" with match case: "No matches" in red beside the 120 pt field, match case and whole words in the magnifier's menu (tinted); at 320 pt the count smaller | the iPad's third, an iPhone SE with Display Zoom (320×568) |
 | `split_play`, `split_edit`, `split_settings`, `split_identify` | `scarborough_piano_roll` in Play (the sheet below the text), `scarborough_edit`, `settings_open` (one pane), `identifier_cmaj7` (full screen): the iPad's Split View windows, laid out as a phone's | the iPad's third and half |
 
 **How it renders.** Each entry is hosted in a window of the test app's

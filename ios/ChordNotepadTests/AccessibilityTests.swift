@@ -195,6 +195,8 @@ final class AccessibilityTests: XCTestCase {
         expect("edit", "ribbon-find", AccessibilityLabels.find)
         expect("find", "find-close", AccessibilityLabels.close)
         expect("find", "find-next", AccessibilityLabels.nextMatch)
+        // The iPhone's bar is too narrow for Aa and W: they are in the magnifier's menu.
+        expect("find", "find-options", AccessibilityLabels.findOptions)
     }
 
     /// Playback settings' Edit under a value a directive sets (S0 issue 13:

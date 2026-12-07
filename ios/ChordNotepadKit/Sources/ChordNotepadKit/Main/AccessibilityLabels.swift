@@ -56,6 +56,8 @@ public enum AccessibilityLabels {
     public static let nextMatch = "Next match"
     public static let matchCase = "Match case"
     public static let wholeWords = "Whole words only"
+    /// The magnifier's menu with match case and whole words, in a narrow find bar.
+    public static let findOptions = "Find options"
     public static let showReplace = "Replace"
     public static let hideReplace = "Hide Replace"
     public static let close = "Close"
