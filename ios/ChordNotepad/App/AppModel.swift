@@ -214,6 +214,7 @@ final class AppModel: ObservableObject {
                 submit: { session.submit($0) },
                 answered: { [weak self] id in self?.snapshot.requestAnswered(id) },
                 adopt: { url, _ in try store.adopt(url) },
+                adoptFailed: { [weak self] url, mode, error in self?.pickedFileFailed(url, mode: mode, error: error) },
                 prepareExport: { _, name in try store.prepareExport(named: name) },
                 runOffMain: { work, done in
                     let asked = Date()
@@ -850,6 +851,15 @@ final class AppModel: ObservableObject {
                     self.showError("Failed to open file: \(url.lastPathComponent)")
                 }
             }
+        }
+    }
+
+    /// The store couldn't keep a file picked in Open or Save As (the request
+    /// was answered as a cancel). A failed Open says so as ``openURL(_:)`` does.
+    private func pickedFileFailed(_ url: URL, mode: PickMode, error: any Error) {
+        Log.store.error("Can't keep the picked \(url.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
+        if mode == .open {
+            showError("Failed to open file: \(url.lastPathComponent)")
         }
     }
 

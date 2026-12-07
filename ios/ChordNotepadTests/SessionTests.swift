@@ -131,8 +131,9 @@ final class SessionTests: XCTestCase {
     /// Files, live: the app's real store (bookmarks, the security scope,
     /// NSFileCoordinator) on files in the app's Documents, with a stand-in
     /// for the system's pickers, which CI can't drive: Open (after the
-    /// unsaved-changes question), a change saved in place, Save As (the
-    /// empty file moved), Export MIDI (the store's file offered, then
+    /// unsaved-changes question), a change saved in place, Open on a file
+    /// the store can't keep (its error), Save As (the empty file moved),
+    /// Export MIDI (the store's file offered, then
     /// deleted), a second store reading the same lists (a relaunch), a song
     /// opened from Files and renamed, one from the Inbox, an example, a recent
     /// song that has gone, and New with its question answered Cancel, then
@@ -181,6 +182,18 @@ final class SessionTests: XCTestCase {
         let saved = await model.waitFor(timeout: .seconds(30)) { $0.document?.isModified == false }
         XCTAssertTrue(saved, "\(model.snapshot.messages)")
         XCTAssertEqual(try String(contentsOf: morning, encoding: .utf8), "{key: C}\n" + morningText)
+
+        // Open… on a file the store can't keep (gone before it was bookmarked): answered as a
+        // cancel, so the song stays, and the error shows as it does for a song from Files.
+        picker.openAnswer = folder.appendingPathComponent("Missing.txt")
+        model.choose(.open)
+        let refused = await model.waitForModel(timeout: .seconds(120)) {
+            $0.snackbars.shown?.text == "Failed to open file: Missing.txt"
+        }
+        XCTAssertTrue(refused, "\(String(describing: model.snackbars.shown)); \(model.snapshot.messages)")
+        XCTAssertEqual(model.snackbars.shown?.error, true)
+        XCTAssertNil(model.snapshot.request)
+        XCTAssertEqual(model.snapshot.document?.displayName, "Morning.txt")
 
         // Save As: the picker moves an empty file with the suggested name; the song is written there.
         let copy = folder.appendingPathComponent("Morning copy.txt")

@@ -1039,7 +1039,10 @@ shipped song and the copies are "x.txt (Examples)", an export its name.
   `PickDocumentRequest(open)`; the picker
   (`forOpeningContentTypes: [plain text, text, data]`, Android's
   text-then-anything) returns a security-scoped URL, which is adopted off the
-  main actor and answered. Recent entries send `open_recent`.
+  main actor and answered. A picked file the store can't keep (no bookmark,
+  no access) is answered as a cancel, so the session's open ends, and the
+  app says "Failed to open file: song.txt", as for a song from Files
+  (`RequestController`'s `adoptFailed`). Recent entries send `open_recent`.
 - **Save** writes through the store in place (`Data.write` without
   `.atomic`, which would need a temporary file in a folder the app may not
   reach). Never saved, or the shipped song: Save As.
@@ -1121,8 +1124,8 @@ shipped song and the copies are "x.txt (Examples)", an export its name.
 - **Messages** are the store's, in the desktop's wording, with the document's
   location: "File not found: song.txt (Downloads)", "Permission denied: …",
   "File too large to open (over 5 MB): …", "Failed to write file: …". An
-  error of the app's own (an example it couldn't copy, a file from Files it
-  can't bookmark) is a snackbar like the session's. An error snackbar takes
+  error of the app's own (an example it couldn't copy, a file from Files or
+  from Open it can't bookmark) is a snackbar like the session's. An error snackbar takes
   up to 12 lines (a status, 3), since the reason comes after the action and
   the document ("Failed to open file:", the location, then "File not
   found"); CI run 45396385003's catalog cut it off at 3.

@@ -107,8 +107,9 @@ public enum DiscardQuestion {
 @MainActor
 public final class RequestController {
     /// Runs `work` away from the main actor, then `done` with its result on it.
-    public typealias OffMain = (_ work: @escaping @Sendable () -> DocumentRef?,
-                                _ done: @escaping @Sendable @MainActor (DocumentRef?) -> Void) -> Void
+    public typealias OffMain = (_ work: @escaping @Sendable () -> Result<DocumentRef, any Error>,
+                                _ done: @escaping @Sendable @MainActor (Result<DocumentRef, any Error>) -> Void)
+        -> Void
     /// The same for a PDF's painting, whose result is the request's answer.
     public typealias PaintOffMain = (_ work: @escaping @Sendable () -> String?,
                                      _ done: @escaping @Sendable @MainActor (String?) -> Void) -> Void
@@ -117,6 +118,7 @@ public final class RequestController {
     private let submit: (BridgeCommand) -> Void
     private let answered: (Int) -> Void
     private let adopt: @Sendable (URL, PickMode) throws -> DocumentRef
+    private let adoptFailed: (URL, PickMode, any Error) -> Void
     private let prepareExport: @Sendable (PickMode, String) throws -> DocumentRef
     private let runOffMain: OffMain
     private let paint: @Sendable (PaintPdfRequest) throws -> String?
@@ -131,6 +133,9 @@ public final class RequestController {
     ///     is sent (the snapshot drops it, so its dialog goes).
     ///   - adopt: Bookmarks and describes a picked file
     ///     (``FileDocumentStore/adopt(_:)``); file I/O.
+    ///   - adoptFailed: Told the picked file, the pick's mode and why when
+    ///     `adopt` threw (the request is answered as a cancel), so the app
+    ///     can say so.
     ///   - prepareExport: Makes the store's file for an export
     ///     (``FileDocumentStore/prepareExport(named:)``); file I/O.
     ///   - runOffMain: Runs file I/O away from the main actor.
@@ -140,6 +145,7 @@ public final class RequestController {
     public init(pending: @escaping () -> SessionRequest?, submit: @escaping (BridgeCommand) -> Void,
                 answered: @escaping (Int) -> Void,
                 adopt: @escaping @Sendable (URL, PickMode) throws -> DocumentRef,
+                adoptFailed: @escaping (URL, PickMode, any Error) -> Void = { _, _, _ in },
                 prepareExport: @escaping @Sendable (PickMode, String) throws -> DocumentRef,
                 runOffMain: @escaping OffMain,
                 paint: @escaping @Sendable (PaintPdfRequest) throws -> String? = { _ in nil },
@@ -153,6 +159,7 @@ public final class RequestController {
         self.submit = submit
         self.answered = answered
         self.adopt = adopt
+        self.adoptFailed = adoptFailed
         self.prepareExport = prepareExport
         self.runOffMain = runOffMain
         self.paint = paint
@@ -204,8 +211,8 @@ public final class RequestController {
         let launch = pickerFor(request)
         if case .export(let mode, let name) = launch {
             let prepare = prepareExport
-            runOffMain({ try? prepare(mode, name) }) { [weak self] ref in
-                self?.respondPick(request.requestId, ref)
+            runOffMain({ Result { try prepare(mode, name) } }) { [weak self] prepared in
+                self?.respondPick(request.requestId, try? prepared.get())
             }
             return nil
         }
@@ -213,7 +220,9 @@ public final class RequestController {
     }
 
     /// The picker returned `url` (nil: the user backed out). Answers the pick
-    /// request it was opened for; a result for any other is ignored.
+    /// request it was opened for; a result for any other is ignored. A file
+    /// that can't be adopted is answered as a cancel, so the session's flow
+    /// ends, and reported to `adoptFailed`.
     public func onPicked(_ url: URL?) {
         guard case .pickDocument(let request)? = pending(), request.requestId == launchedPickerId else { return }
         guard let url else {
@@ -222,8 +231,15 @@ public final class RequestController {
         }
         let adopt = self.adopt
         let mode = request.mode
-        runOffMain({ try? adopt(url, mode) }) { [weak self] ref in
-            self?.respondPick(request.requestId, ref)
+        runOffMain({ Result { try adopt(url, mode) } }) { [weak self] adopted in
+            guard let self else { return }
+            switch adopted {
+            case .success(let ref):
+                self.respondPick(request.requestId, ref)
+            case .failure(let error):
+                self.respondPick(request.requestId, nil)
+                self.adoptFailed(url, mode, error)
+            }
         }
     }
 

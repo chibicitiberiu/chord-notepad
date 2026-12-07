@@ -15,6 +15,8 @@ final class SessionRequestsTests: XCTestCase {
     private var adopted: [(URL, PickMode)] = []
     private var prepared: [(PickMode, String)] = []
     private var adoptFails = false
+    /// What `adoptFailed` was told.
+    private var adoptFailures: [(URL, PickMode, FileAccessError?)] = []
     private var offMain: [() -> Void] = []
 
     private func controller() -> RequestController {
@@ -34,6 +36,9 @@ final class SessionRequestsTests: XCTestCase {
                 adoptedBox.append((url, mode))
                 if adoptFails { throw FileAccessError.permissionDenied }
                 return DocumentRef(displayName: "song.txt", id: "bookmark:K", location: "song.txt (Downloads)")
+            },
+            adoptFailed: { [unowned self] url, mode, error in
+                self.adoptFailures.append((url, mode, error as? FileAccessError))
             },
             prepareExport: { mode, name in
                 preparedBox.append((mode, name))
@@ -176,6 +181,7 @@ final class SessionRequestsTests: XCTestCase {
         XCTAssertEqual(adoptedBox.get.map(\.1), [.open])
         assertResponded(7, DocumentRef(displayName: "song.txt", id: "bookmark:K", location: "song.txt (Downloads)"))
         XCTAssertNil(snapshot.request)
+        XCTAssertTrue(adoptFailures.isEmpty, "nothing to report")
     }
 
     func testSaveAsMovesAFileWithTheSuggestedNameAndAdoptsWhereItWent() async {
@@ -217,16 +223,24 @@ final class SessionRequestsTests: XCTestCase {
         assertResponded(3, nil)
         XCTAssertTrue(offMain.isEmpty)
         XCTAssertNil(snapshot.request)
+        XCTAssertTrue(adoptFailures.isEmpty, "a cancel isn't a failure")
     }
 
-    func testADocumentThatCantBeAdoptedAnswersNull() async {
+    func testADocumentThatCantBeAdoptedAnswersNullAndSaysWhy() async {
         adoptFails = true
         let c = controller()
         pend(.pickDocumentRequest(pick(4, .open)))
         _ = c.onPending(snapshot.request)
-        c.onPicked(URL(fileURLWithPath: "/gone.txt"))
+        let url = URL(fileURLWithPath: "/gone.txt")
+        c.onPicked(url)
+        XCTAssertTrue(adoptFailures.isEmpty, "adopting is file I/O: off the main actor")
         runOffMain()
+        // Answered as a cancel, so the session's open ends; the app is told what failed.
         assertResponded(4, nil)
+        XCTAssertNil(snapshot.request)
+        XCTAssertEqual(adoptFailures.map(\.0), [url])
+        XCTAssertEqual(adoptFailures.map(\.1), [.open])
+        XCTAssertEqual(adoptFailures.map(\.2), [.permissionDenied])
     }
 
     func testAStalePickerResultIsIgnored() async {
