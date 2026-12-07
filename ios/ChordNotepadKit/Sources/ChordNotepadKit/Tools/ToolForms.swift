@@ -76,11 +76,13 @@ public enum DirectiveKind: String, Sendable, CaseIterable, Hashable {
         }
     }
 
-    /// The dialog's title (Android's `insert_*_title`).
+    /// The dialog's title (Android's `insert_*_title`). Tempo and Time
+    /// Signature drop Android's "Insert" (the Insert button says it), so they
+    /// fit an iPhone's sheet bar.
     public var title: String {
         switch self {
-        case .bpm: return "Insert BPM/Tempo Change"
-        case .time: return "Insert Time Signature Change"
+        case .bpm: return "Tempo"
+        case .time: return "Time Signature"
         case .key: return "Insert Key Change"
         case .label: return "Insert Label"
         case .loop: return "Insert Loop"

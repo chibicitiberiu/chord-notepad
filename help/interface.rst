@@ -1734,6 +1734,8 @@ Enter a tempo value:
       :platforms: android
       :alt: The Insert BPM/Tempo Change dialog: a list of the valid formats and
             an empty BPM field, with Cancel and a greyed-out Insert.
+      :ios-alt: The Tempo dialog: a list of the valid formats and an empty
+            BPM field, with Cancel and a greyed-out Insert.
 
       The Tempo dialog.
 
@@ -1762,6 +1764,8 @@ Insert Time Signature Dialog
       :platforms: android
       :alt: The Insert Time Signature Change dialog: Beats 4 over Unit 4, each
             a drop-down, with Cancel and Insert.
+      :ios-alt: The Time Signature dialog: Beats 4 and Unit 4, each a
+            picker, with Cancel and Insert.
 
       The Time signature dialog.
 
