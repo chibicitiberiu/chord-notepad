@@ -42,7 +42,7 @@ Opening the Application
       :platforms: android
       :alt: The Quick Start tour on page 1 of 7: a welcome text, a short song
             with blue chords over the lyrics, the Show at startup box, and the
-            Previous and Next buttons.
+            Back and Next buttons.
 
       The first page of the Quick Start tour.
 

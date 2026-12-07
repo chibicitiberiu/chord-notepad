@@ -128,23 +128,30 @@ fun QuickStartScreen(
                 Checkbox(checked = showAtStartup, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                 Text(stringResource(R.string.quick_start_show_at_startup))
             }
+            // Back, "1 of 7", Next (Done on the last page): each button sits in
+            // an equal half of the row's sides, so the counter is in the middle
+            // whatever the buttons' widths.
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                OutlinedButton(onClick = { pageIndex = pager.previous().current }, enabled = !pager.isFirst) {
-                    Text(stringResource(R.string.quick_start_previous))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    OutlinedButton(onClick = { pageIndex = pager.previous().current }, enabled = !pager.isFirst) {
+                        Text(stringResource(R.string.quick_start_previous))
+                    }
                 }
                 Text(
                     stringResource(R.string.quick_start_page_of, pager.current + 1, pager.pageCount),
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
-                if (pager.isLast) {
-                    Button(onClick = onClose) { Text(stringResource(R.string.quick_start_done)) }
-                } else {
-                    Button(onClick = { pageIndex = pager.next().current }) {
-                        Text(stringResource(R.string.quick_start_next))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (pager.isLast) {
+                        Button(onClick = onClose) { Text(stringResource(R.string.quick_start_done)) }
+                    } else {
+                        Button(onClick = { pageIndex = pager.next().current }) {
+                            Text(stringResource(R.string.quick_start_next))
+                        }
                     }
                 }
             }

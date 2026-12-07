@@ -4,7 +4,7 @@
     <string name="user_guide_title">User Guide</string>
     <string name="quick_start_title">Quick Start</string>
     <string name="quick_start_show_at_startup">Show at startup</string>
-    <string name="quick_start_previous">Previous</string>
+    <string name="quick_start_previous">Back</string>
     <string name="quick_start_next">Next</string>
     <string name="quick_start_done">Done</string>
     <string name="quick_start_close">Close the tour</string>
