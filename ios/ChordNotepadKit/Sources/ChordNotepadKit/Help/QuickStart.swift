@@ -97,7 +97,9 @@ public func quickStartShowsAtStartup(picked: Bool?, settings: SettingsState?, co
 public enum QuickStartTexts {
     public static let title = "Quick Start"
     public static let showAtStartup = "Show at startup"
-    public static let previous = "Previous"
+    /// Android says "Previous"; "Back" is as short as Next and Done, so the
+    /// Quick Start's two buttons balance.
+    public static let previous = "Back"
     public static let next = "Next"
     public static let done = "Done"
     public static let close = "Close the tour"

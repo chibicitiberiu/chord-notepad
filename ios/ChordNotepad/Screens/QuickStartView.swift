@@ -3,7 +3,7 @@ import SwiftUI
 
 /// ☰ › Quick start (Android's `QuickStartScreen`): the tour's pages one at a
 /// time (a title, paragraphs and read-only example snippets drawn with the
-/// editor's colours), Previous / Next, a "Show at startup" checkbox and an ✕
+/// editor's colours), Back / Next, a "Show at startup" checkbox and an ✕
 /// that closes it from any page. The session sends the tour
 /// (`request_quick_start`) and keeps the checkbox (`set_show_quick_start_on_startup`,
 /// the same setting as Settings › General's switch).
@@ -147,7 +147,7 @@ struct QuickStartScreen: View {
             .accessibilityIdentifier("quick-start-show")
     }
 
-    /// Previous, "1 of 7", Next (Done on the last page): the system's buttons,
+    /// Back, "1 of 7", Next (Done on the last page): the system's buttons,
     /// both as wide as the widest of their labels, so the two sides match and
     /// the counter sits in the middle. When that row doesn't fit (the largest
     /// text sizes on a narrow phone), each button takes its own width.
@@ -198,7 +198,7 @@ struct QuickStartScreen: View {
         }
     }
 
-    /// A button's text. Matched, it is as wide as the widest of Previous, Next
+    /// A button's text. Matched, it is as wide as the widest of Back, Next
     /// and Done (laid out but not drawn), so both buttons have the same width
     /// and it doesn't change on the last page.
     @ViewBuilder
