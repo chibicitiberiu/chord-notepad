@@ -2052,7 +2052,10 @@ lists, switches, segmented controls, sliders, steppers, text fields, menus'
 buttons and the materials. Run 45755411533's probe compared the two ways:
 drawing the window's layers instead leaves out the switches' knobs, the
 segmented control's selection, the slider's thumb, the bars' glass buttons
-and the materials. ImageRenderer, before, drew SwiftUI only.
+and the materials. ImageRenderer, before, drew SwiftUI only. With no safe
+area, iOS 27's scroll edge effect lies over a list's first rows: from Xcode
+27.2 (run 47895832078) the ☰ menu's "Chord Notepad" is blurred in the
+catalog and sharp on the simulator's screen (`iphone-menu.png`).
 
 What the catalog can't do is present: a screen takes `scrolls: false` and
 draws what the live screen presents in its place: a sheet in
