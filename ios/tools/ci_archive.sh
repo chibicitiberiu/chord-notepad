@@ -71,7 +71,8 @@ case "$MODE" in
         add_auth
         log="$LOGS/export-$lane.log"
         set -o pipefail
-        xcodebuild "${args[@]}" | tee "$log" | grep -E 'error:|Upload|EXPORT|\*\* ' || true
+        # stderr too: xcodebuild says "Upload succeeded" (and its errors) there.
+        xcodebuild "${args[@]}" 2>&1 | tee "$log" | grep -E 'error:|Upload|EXPORT|\*\* ' || true
         grep -q '\*\* EXPORT SUCCEEDED \*\*' "$log" || { tail -n 80 "$log"; exit 1; }
         if [ "$lane" = testflight ]; then
             # destination=upload sends the IPA to App Store Connect and
